@@ -1,0 +1,35 @@
+{
+  "name": "saterman_hr_leaders_us",
+  "client": "Saterman Connect",
+  "filters": {
+    "industries": [
+      "Non-profit Organizations",
+      "Biotechnology Research",
+      "Hospitals and Health Care",
+      "Pharmaceutical Manufacturing",
+      "Professional Services",
+      "Manufacturing",
+      "Media and Telecommunications",
+      "Financial Services",
+      "Technology; Information and Internet"
+    ],
+    "job_titles": [
+      "Chief People Officer",
+      "Senior Vice President Human Resources",
+      "Chief Talent Officer",
+      "Chief Diversity and Inclusion Officer",
+      "Chief Employee Experience Officer",
+      "Vice President Human Resources",
+      "Chief Human Resources Officer",
+      "Head of Human Resources"
+    ],
+    "company_size": [
+      "51 to 200",
+      "201 to 500",
+      "501 to 1000"
+    ],
+    "countries": [
+      "United States"
+    ]
+  }
+}
