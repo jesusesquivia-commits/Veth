@@ -35,7 +35,7 @@
 <div class="lg">
   <header id="top">
     <h1>LinkedIn Ads lead generation</h1>
-    <p class="sub">All client ad accounts · ISO weeks (Mon–Sun) · spend in USD · last 90 days</p>
+    <p class="sub">All client ad accounts · ISO weeks (Mon–Sun) · spend in USD · last 12 weeks · from the LinkedIn Marketing API, refreshed weekly</p>
     <p class="lede" id="takeaway">Lead-form leads were <b data-draw="t-dir">—</b> <b data-draw="t-chg" data-source="li_kpi" data-field="leads_chg_abs" data-row="0" class="dash-skeleton">—</b> in the week of <b data-draw="t-week">—</b> (<b data-draw="t-leads" data-source="li_kpi" data-field="leads" data-row="0" class="dash-skeleton">—</b> vs <b data-draw="t-prev" data-source="li_kpi" data-field="leads_prev" data-row="0" class="dash-skeleton">—</b> the week before), at <b data-draw="t-cpl" data-source="li_kpi" data-field="cpl" data-row="0" class="dash-skeleton">—</b> per lead.</p>
   </header>
 
@@ -127,7 +127,7 @@
 
   <details class="note" id="defs">
     <summary>How the numbers are defined</summary>
-    <p>Leads are LinkedIn Lead Gen Form submissions. Website conversions are Insight Tag conversions and are counted separately. Cost per lead is spend ÷ lead-form leads, so accounts running only awareness or website-visit campaigns show high or no CPL. "Last full week" is the latest Monday–Sunday week before the current one. Accounts and campaigns with no impressions in a week are left out.</p>
+    <p>Leads are LinkedIn Lead Gen Form submissions. Website conversions are Insight Tag conversions and are counted separately. Cost per lead is spend ÷ lead-form leads, so accounts running only awareness or website-visit campaigns show high or no CPL. "Last full week" is the latest Monday–Sunday week before the current one. Accounts and campaigns with no impressions in a week are left out. The data is pulled from the LinkedIn Marketing API with the team's access token and attached to this page, so it changes when it is refreshed, not when the page is opened.</p>
   </details>
 </div>
 
@@ -153,27 +153,6 @@
   W.fmt = {leads: W.num, conversions: W.num, spend: W.money, cpl: W.money, ctr: (v) => v == null ? '—' : d3.format('.2f')(v) + '%', completion: W.pct};
   W.lowerIsBetter = {cpl: true};
 })();
-
-dash.loader('li_raw', {
-  description: 'Waits for the Supermetrics query to finish, then turns its header + value arrays into rows.',
-  fn: async ({answer, call}) => {
-    let a = answer;
-    for (let i = 0; i < 20 && a && a.data && a.data.status !== 'completed'; i++) {
-      if (a.success === false || a.data.status === 'failed') throw new Error((a.error && (a.error.message || a.error)) || 'Supermetrics query failed');
-      a = await call('get_async_query_results', {schedule_id: a.data.schedule_id}, {poll: true});
-    }
-    if (!a || !a.data || a.data.status !== 'completed') throw new Error((a && a.error && (a.error.message || a.error)) || 'Supermetrics query did not finish');
-    const ids = a.data.requested_field_ids;
-    const names = {yearWeekIso: 'week', profile: 'account', campaignName: 'campaign', impressions: 'impressions', clicks: 'clicks', landingPageClicks: 'landing_page_clicks', spend_usd: 'spend_usd', oneClickLeadFormOpens: 'form_opens', oneClickLeads: 'leads', conversions: 'conversions'};
-    const cols = ids.map((id) => names[id] || id);
-    const rows = (a.data.data || []).slice(1).map((r) => {
-      const o = {};
-      cols.forEach((c, i) => { o[c] = ['week', 'account', 'campaign'].includes(c) ? String(r[i]) : Number(r[i]) || 0; });
-      return o;
-    });
-    return {columns: cols, rows};
-  }
-});
 
 function lgFilter(raw) {
   const acct = dash.params().account || '';
