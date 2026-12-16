@@ -21,3 +21,21 @@ Optional variables: `GHL_TAG` (default `woodpecker-interested`), `WOODPECKER_CAM
 Local run: `WOODPECKER_API_KEY=… GHL_TOKEN=… GHL_LOCATION_ID=… python scripts/woodpecker_to_ghl.py --dry-run`
 
 **First run:** Actions → "Woodpecker → GoHighLevel sync" → Run workflow → tick *Dry run* → check the log, then run again without it.
+
+## Lead-gen dashboards
+
+Two Claude dashboards track lead generation week over week (last full Mon–Sun week vs the one before) and suggest what to improve:
+
+- **LinkedIn Ads** (`dashboards/linkedin/index.html`): live query through the Supermetrics connector over every client ad account, last 90 days. Refreshes itself whenever it is opened.
+- **Cold email** (`dashboards/email/index.html`): built from the Woodpecker API for every `WOODPECKER_KEY_<ACCOUNT>` key, refreshed weekly by a scheduled Claude task.
+
+Email refresh, by hand:
+
+```
+python scripts/dashboards/woodpecker_weekly.py      # -> data/email_weekly.json, appends data/woodpecker_snapshots.jsonl
+python scripts/dashboards/build_email_files.py      # -> dashboards/email/email_{weekly,campaigns,accounts}.json
+```
+
+then upload the three JSON files to the email dashboard and point its datasets at them. Woodpecker only exposes lifetime campaign totals, so
+weekly *emails sent* comes from the snapshot file: keep `data/woodpecker_snapshots.jsonl` committed so each refresh can diff against the last one.
+Set `WP_DETAIL_WORKERS=1` if an account keeps hitting Woodpecker's 409 "too many requests".

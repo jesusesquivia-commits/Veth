@@ -1,0 +1,374 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.em{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.em h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.em h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.em .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0}
+.em .lede{font-size:var(--cds-font-size-body);margin:var(--cds-gap-xs) 0 0;max-width:60em}
+.em .bar{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:center}
+.em .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.em .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.em .tile .k{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.em .tile .v{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:var(--cds-gap-xs) 0}
+.em .tile .c{font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.em .good{color:var(--color-ok)} .em .bad{color:var(--color-bad)} .em .flat{color:var(--color-fg-muted)}
+.em .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-md)}
+.em .chart{position:relative;min-height:220px}
+.em .chart svg{display:block;width:100%}
+.em .chart text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.em .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-xs) var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap}
+.em .tw{overflow-x:auto}
+.em table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.em th,.em td{text-align:right;padding:var(--cds-pad-xs) var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.em th:first-child,.em td:first-child{text-align:left;white-space:normal;min-width:12em}
+.em th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.em tbody tr{cursor:pointer}
+.em tbody tr:hover{background:var(--color-bg)}
+.em .flag{color:var(--color-warn);text-align:left}
+.em .ideas{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
+.em .ideas b{font-weight:var(--cds-font-weight-medium)}
+.em .note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.em .err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+</style>
+<div class="em">
+  <header id="top">
+    <h1>Cold email lead generation</h1>
+    <p class="sub">All Woodpecker client accounts · ISO weeks (Mon–Sun) · refreshed from the Woodpecker API</p>
+    <p class="lede" id="takeaway">Positive replies were <b data-draw="t-dir">—</b> <b data-draw="t-chg" data-source="em_kpi" data-field="interested_chg_abs" data-row="0" class="dash-skeleton">—</b> in the week of <b data-draw="t-week">—</b> (<b data-draw="t-pos" data-source="em_kpi" data-field="interested" data-row="0" class="dash-skeleton">—</b> vs <b data-draw="t-prev" data-source="em_kpi" data-field="interested_prev" data-row="0" class="dash-skeleton">—</b>), from <b data-draw="t-rep" data-source="em_kpi" data-field="replies" data-row="0" class="dash-skeleton">—</b> replies.</p>
+  </header>
+
+  <div class="bar" id="filters">
+    <select class="dash-select" data-draw="acct" aria-label="Woodpecker account" data-source="em_accounts"></select>
+    <span class="note" data-draw="acct-note"></span>
+  </div>
+
+  <section id="kpis">
+    <h2>Last full week vs the week before</h2>
+    <p class="sub" data-draw="kpi-window">—</p>
+    <div class="tiles" style="margin-top:var(--cds-gap-sm)">
+      <div class="card tile" id="tile-pos" data-embeddable><div class="k">Positive replies (Interested)</div><div class="v" data-draw="k" data-k="interested" data-source="em_kpi" data-field="interested" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="interested" data-source="em_kpi" data-field="interested_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="interested" data-source="em_kpi" data-field="interested_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-rep" data-embeddable><div class="k">All replies</div><div class="v" data-draw="k" data-k="replies" data-source="em_kpi" data-field="replies" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="replies" data-source="em_kpi" data-field="replies_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="replies" data-source="em_kpi" data-field="replies_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-rate" data-embeddable><div class="k">Positive share of replies</div><div class="v" data-draw="k" data-k="positive_rate" data-source="em_kpi" data-field="positive_rate" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="positive_rate" data-source="em_kpi" data-field="positive_rate_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="positive_rate" data-source="em_kpi" data-field="positive_rate_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-maybe" data-embeddable><div class="k">Maybe later</div><div class="v" data-draw="k" data-k="maybe_later" data-source="em_kpi" data-field="maybe_later" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="maybe_later" data-source="em_kpi" data-field="maybe_later_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="maybe_later" data-source="em_kpi" data-field="maybe_later_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-active" data-embeddable><div class="k">Accounts with a positive reply</div><div class="v" data-draw="k" data-k="active_accounts" data-source="em_kpi" data-field="active_accounts" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="active_accounts" data-source="em_kpi" data-field="active_accounts_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="active_accounts" data-source="em_kpi" data-field="active_accounts_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-sent" data-embeddable><div class="k">Emails sent</div><div class="v" data-draw="k" data-k="sent" data-source="em_kpi" data-field="sent" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="sent" data-source="em_kpi" data-field="sent_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="sent" data-source="em_kpi" data-field="sent_prev" data-row="0"></span></div></div>
+    </div>
+    <p class="note" data-draw="sent-note"></p>
+  </section>
+
+  <section class="charts" id="trends">
+    <div class="card" id="chart-replies" data-embeddable data-source="em_weeks">
+      <h2>Replies per week, by outcome</h2>
+      <div class="legend note" data-draw="legend"></div>
+      <div class="chart" data-draw="stack"></div>
+    </div>
+    <div class="card" id="chart-rate" data-embeddable data-source="em_weeks">
+      <h2>Positive share of replies per week</h2>
+      <p class="sub">Interested ÷ all replies. Lighter point = current week so far</p>
+      <div class="chart" data-draw="line" data-metric="positive_rate"></div>
+    </div>
+  </section>
+
+  <section class="card" id="accounts" data-embeddable>
+    <h2>Accounts, last full week</h2>
+    <p class="sub">Change is against the week before. Reply and bounce rates are lifetime figures of the account's running campaigns. Click an account to filter the page.</p>
+    <p class="err" data-draw="acct-err"></p>
+    <div class="tw">
+      <table data-source="em_account_wow" data-row-key="account">
+        <thead><tr><th data-field="account">Account</th><th data-field="interested">Positive</th><th data-field="interested_diff">Δ positive</th><th data-field="replies">Replies</th><th data-field="positive_rate">Positive share</th><th data-field="running">Running campaigns</th><th data-field="reply_rate">Reply rate</th><th data-field="bounce_rate">Bounce rate</th><th data-field="flag">Flag</th></tr></thead>
+        <tbody data-draw="acct-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="charts" id="campaigns">
+    <div class="card" id="top-campaigns" data-embeddable>
+      <h2>Best campaigns: positive replies per 1,000 delivered</h2>
+      <p class="sub">Running or launched in the last 12 weeks, at least 500 delivered</p>
+      <div class="tw"><table data-source="em_campaign_view" data-row-key="key">
+        <thead><tr><th data-field="campaign">Campaign</th><th data-field="delivery">Delivered</th><th data-field="interested">Positive</th><th data-field="pos_per_1k">Per 1k</th></tr></thead>
+        <tbody data-draw="camp-top"></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="problems" data-embeddable>
+      <h2>Campaigns to fix</h2>
+      <p class="sub">Running, with bounce rate over 3% or no positive reply after 1,000+ delivered</p>
+      <div class="tw"><table data-source="em_campaign_view" data-row-key="key">
+        <thead><tr><th data-field="campaign">Campaign</th><th data-field="delivery">Delivered</th><th data-field="bounce_rate">Bounce</th><th data-field="reply_rate">Reply rate</th><th data-field="issue">Issue</th></tr></thead>
+        <tbody data-draw="camp-bad"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="card" id="ideas" data-embeddable>
+    <h2>Ideas to improve</h2>
+    <p class="sub">The first four follow the current numbers; the rest are plays to pitch.</p>
+    <ol class="ideas">
+      <li id="idea-bounce"><b>Clean lists before launch.</b> <span data-draw="i-b" data-source="em_signals" data-field="high_bounce" data-row="0">—</span> running campaigns bounce over 3%, which hurts sender reputation for every campaign on those mailboxes. Run every list through MillionVerifier (we already have a key) and drop catch-all addresses before upload.</li>
+      <li id="idea-steps"><b>Add follow-ups.</b> <span data-draw="i-s" data-source="em_signals" data-field="single_step_share" data-row="0">—</span> of running campaigns send a single email. A short 2–3 step sequence (bump + value-add + breakup) usually adds a third or more replies at almost no extra list cost.</li>
+      <li id="idea-clone"><b>Clone the winners.</b> The best campaign gets <span data-draw="i-best" data-source="em_signals" data-field="best_per_1k" data-row="0">—</span> positive replies per 1,000 delivered against a median of <span data-draw="i-med" data-source="em_signals" data-field="median_per_1k" data-row="0">—</span>. Reuse its angle and offer (gift, subject line, CTA) as the A/B challenger in the weaker accounts.</li>
+      <li id="idea-maybe"><b>Work the “maybe later” pile.</b> <span data-draw="i-m" data-source="em_signals" data-field="maybe_4w" data-row="0">—</span> prospects said “maybe later” in the last 4 weeks. Put them in a 30/60-day re-touch sequence instead of letting them go cold.</li>
+      <li><b>Pair email with LinkedIn.</b> Upload each campaign's prospect list as a LinkedIn Matched Audience and run Thought Leader Ads from the sender during the send week; compare reply rates against a held-out half.</li>
+      <li><b>Speed to lead.</b> Positive replies already sync to GoHighLevel every 30 minutes; add an instant booking-link reply and an SMS within 5 minutes, and track replies-to-meetings here.</li>
+      <li><b>Test the offer, not just the copy.</b> Gift offers (Ritz night, YETI, Amazon card) drive most replies; rotate one new offer per account per month and keep the winner.</li>
+      <li><b>Reply-quality review.</b> When the positive share of replies drops under 25% for an account, review its ICP filters (titles, company size) before sending more volume.</li>
+    </ol>
+  </section>
+
+  <details class="note" id="defs">
+    <summary>How the numbers are defined and what's missing</summary>
+    <p>Replies are prospects whose latest reply fell in that week; a prospect who replied twice counts once, in the week of the later reply. Positive / maybe later / not interested are the categories set on the prospect in Woodpecker, so untagged replies only count as replies. Accounts with a positive reply counts accounts with at least one Interested reply that week. Emails sent per week comes from weekly snapshots of running campaigns' totals and is filled in from the second weekly refresh onward. Reply, bounce and per-1,000 rates are lifetime figures of each campaign.</p>
+    <p data-draw="missing"></p>
+  </details>
+</div>
+
+<script>
+(function () {
+  const W = window.EMH = window.EMH || {};
+  W.isoWeek = function (d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y = t.getUTCFullYear(); const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+    return y + '-W' + String(w).padStart(2, '0');
+  };
+  W.monday = function (wk) {
+    const [y, w] = wk.split('-W').map(Number);
+    const j4 = new Date(Date.UTC(y, 0, 4)); const day = j4.getUTCDay() || 7;
+    return new Date(Date.UTC(y, 0, 4 - day + 1 + (w - 1) * 7));
+  };
+  W.label = (wk) => d3.utcFormat('%b %-d')(W.monday(wk));
+  W.num = (v) => v == null ? '—' : d3.format(',.0f')(v);
+  W.pct = (v) => v == null ? '—' : d3.format('.1f')(v) + '%';
+  W.fmt = {interested: W.num, replies: W.num, maybe_later: W.num, active_accounts: W.num, sent: W.num, positive_rate: W.pct};
+})();
+
+function emAcct() { return dash.params().account || ''; }
+function emFilter(rows) { const a = emAcct(); return a ? rows.filter((r) => r.account === a) : rows; }
+function emWeeks(weekly) {
+  const cur = EMH.isoWeek(new Date());
+  const weeks = Array.from(new Set(weekly.map((r) => r.week))).sort();
+  const full = weeks.filter((w) => w < cur);
+  return {cur, weeks, last: full[full.length - 1], prev: full[full.length - 2]};
+}
+function emSum(rows) {
+  const o = {replies: d3.sum(rows, (r) => r.replies), interested: d3.sum(rows, (r) => r.interested), maybe_later: d3.sum(rows, (r) => r.maybe_later), not_interested: d3.sum(rows, (r) => r.not_interested)};
+  const s = rows.filter((r) => r.sent != null);
+  o.sent = s.length ? d3.sum(s, (r) => r.sent) : null;
+  o.positive_rate = o.replies ? Math.round(o.interested / o.replies * 1000) / 10 : null;
+  return o;
+}
+function emRate(n, d) { return d ? Math.round(n / d * 1000) / 10 : null; }
+
+dash.calc('em_weeks', {
+  inputs: ['em_weekly'], title: 'Weekly reply totals',
+  description: 'Replies by outcome and positive share per ISO week, for the chosen account or all accounts.',
+  fn: (em_weekly) => {
+    const rows = emFilter(em_weekly); const {cur, weeks} = emWeeks(em_weekly);
+    return weeks.map((w) => { const s = emSum(rows.filter((r) => r.week === w)); return {week: w, partial: w >= cur, ...s, other: s.replies - s.interested - s.maybe_later - s.not_interested}; });
+  }
+});
+
+dash.calc('em_kpi', {
+  inputs: ['em_weekly'], title: 'Last full week vs prior week',
+  description: 'Totals for the latest complete Monday–Sunday week and the week before, with % change (positive share: change in points).',
+  fn: (em_weekly) => {
+    const rows = emFilter(em_weekly); const {last, prev} = emWeeks(em_weekly);
+    const a = emSum(rows.filter((r) => r.week === last)); const b = emSum(rows.filter((r) => r.week === prev));
+    const act = (wk) => new Set(rows.filter((r) => r.week === wk && r.interested > 0).map((r) => r.account)).size;
+    a.active_accounts = act(last); b.active_accounts = act(prev);
+    const o = {week: last, prev_week: prev};
+    for (const k of ['interested', 'replies', 'positive_rate', 'maybe_later', 'active_accounts', 'sent']) {
+      o[k] = a[k]; o[k + '_prev'] = b[k];
+      o[k + '_chg'] = a[k] == null || b[k] == null ? null : k === 'positive_rate' ? Math.round((a[k] - b[k]) * 10) / 10 : b[k] ? Math.round((a[k] - b[k]) / b[k] * 1000) / 10 : null;
+    }
+    o.interested_chg_abs = o.interested_chg == null ? null : Math.abs(o.interested_chg);
+    return [o];
+  }
+});
+
+dash.calc('em_account_wow', {
+  inputs: ['em_weekly', 'em_campaigns', 'em_accounts'], title: 'Accounts, last full week',
+  description: 'Each account that pulled cleanly: replies and positive replies last full week vs the week before, plus lifetime reply and bounce rates of its running campaigns, and a flag.',
+  fn: (em_weekly, em_campaigns, em_accounts) => {
+    const {last, prev} = emWeeks(em_weekly);
+    return em_accounts.filter((a) => a.status === 'ok').map((acc) => {
+      const r = em_weekly.filter((x) => x.account === acc.account);
+      const a = emSum(r.filter((x) => x.week === last)); const b = emSum(r.filter((x) => x.week === prev));
+      const run = em_campaigns.filter((c) => c.account === acc.account && c.status === 'RUNNING');
+      const sent = d3.sum(run, (c) => c.sent), del = d3.sum(run, (c) => c.delivery);
+      const o = {account: acc.account, interested: a.interested, interested_diff: a.interested - b.interested, replies: a.replies, positive_rate: a.positive_rate,
+        running: acc.running_campaigns, reply_rate: emRate(d3.sum(run, (c) => c.replied), del), bounce_rate: emRate(d3.sum(run, (c) => c.bounced), sent)};
+      o.flag = !acc.running_campaigns ? 'No running campaigns'
+        : o.bounce_rate > 3 ? 'Bounce over 3%'
+        : !a.interested && !b.interested ? 'No positives in 2 weeks'
+        : b.replies >= 5 && a.replies < b.replies * 0.6 ? 'Replies down 40%+'
+        : a.replies >= 5 && a.positive_rate < 25 ? 'Low positive share' : '';
+      return o;
+    }).sort((x, y) => y.interested - x.interested || y.replies - x.replies);
+  }
+});
+
+dash.calc('em_campaign_view', {
+  inputs: ['em_campaigns'], title: 'Campaign rates',
+  description: 'Lifetime reply, bounce and positive-per-1,000-delivered rates of each campaign, for the chosen account or all.',
+  fn: (em_campaigns) => emFilter(em_campaigns).map((c) => {
+    const o = {key: c.key, account: c.account, campaign: c.account + ' · ' + c.campaign, status: c.status, steps: c.steps, delivery: c.delivery, sent: c.sent, interested: c.interested,
+      maybe_later: c.maybe_later, reply_rate: emRate(c.replied, c.delivery), bounce_rate: emRate(c.bounced, c.sent),
+      pos_per_1k: c.delivery ? Math.round(c.interested / c.delivery * 10000) / 10 : null};
+    o.issue = c.status !== 'RUNNING' ? '' : o.bounce_rate > 3 ? 'Bounce over 3%' : c.delivery >= 1000 && !c.interested ? 'No positives yet' : '';
+    return o;
+  })
+});
+
+dash.calc('em_signals', {
+  inputs: ['em_campaign_view', 'em_weeks'], title: 'Signals behind the ideas',
+  description: 'High-bounce running campaigns, share of single-email running campaigns, best and median positives per 1,000 delivered, and maybe-later replies in the last 4 full weeks.',
+  fn: (em_campaign_view, em_weeks) => {
+    const run = em_campaign_view.filter((c) => c.status === 'RUNNING');
+    const big = em_campaign_view.filter((c) => c.delivery >= 500 && c.pos_per_1k != null);
+    const full = em_weeks.filter((w) => !w.partial).slice(-4);
+    return [{
+      high_bounce: run.filter((c) => c.bounce_rate > 3).length,
+      single_step_share: run.length ? Math.round(run.filter((c) => c.steps <= 1).length / run.length * 1000) / 10 : null,
+      best_per_1k: big.length ? d3.max(big, (c) => c.pos_per_1k) : null,
+      median_per_1k: big.length ? Math.round(d3.median(big, (c) => c.pos_per_1k) * 10) / 10 : null,
+      maybe_4w: d3.sum(full, (w) => w.maybe_later)
+    }];
+  }
+});
+
+// ---------- drawings ----------
+function emUnskel(el, id) { if (dash.data(id).status !== 'loading') el.classList.remove('dash-skeleton'); }
+function kpiRow() { const k = dash.data('em_kpi'); return k.status === 'ok' && k.data && k.data[0] ? k.data[0] : null; }
+
+dash.draw('acct', (sel) => {
+  const g = dash.data('em_accounts');
+  const accts = g.status === 'ok' ? g.data.filter((a) => a.status === 'ok').map((a) => a.account).sort(d3.ascending) : [];
+  sel.replaceChildren(new Option('All accounts', ''), ...accts.map((a) => new Option(a, a)));
+  sel.value = emAcct();
+  sel.onchange = () => dash.setParams({account: sel.value || null});
+});
+dash.draw('acct-note', (el) => { el.textContent = emAcct() ? 'Showing one account. The accounts table always lists all.' : ''; });
+dash.draw('kpi-window', (el) => { const o = kpiRow(); el.textContent = o && o.week ? `Week of ${EMH.label(o.week)} vs week of ${o.prev_week ? EMH.label(o.prev_week) : '—'}` : '—'; });
+dash.draw('k', (el) => { const o = kpiRow(); const k = el.dataset.k; emUnskel(el, 'em_kpi'); el.textContent = o ? EMH.fmt[k](o[k]) : '—'; });
+dash.draw('kc', (el) => {
+  const o = kpiRow(); const k = el.dataset.k; el.className = '';
+  if (!o || o[k + '_chg'] == null) { el.textContent = o ? (k === 'sent' ? 'tracking starts with next refresh' : 'no prior-week value') : ''; el.classList.add('flat'); return; }
+  const v = o[k + '_chg']; const pts = k === 'positive_rate';
+  el.textContent = (v > 0 ? '+' : v < 0 ? '−' : '±') + d3.format('.1f')(Math.abs(v)) + (pts ? ' pts' : '%');
+  el.classList.add(v === 0 || k === 'sent' ? 'flat' : v > 0 ? 'good' : 'bad');
+});
+dash.draw('kp', (el) => { const o = kpiRow(); const k = el.dataset.k; el.textContent = o && o[k + '_chg'] != null ? 'vs ' + EMH.fmt[k](o[k + '_prev']) : ''; });
+dash.draw('sent-note', (el) => { const o = kpiRow(); el.textContent = o && o.sent == null ? 'Woodpecker only reports lifetime totals, so weekly sends are worked out from weekly snapshots and appear after the next refresh.' : ''; });
+
+dash.draw('t-dir', (el) => { const o = kpiRow(); el.textContent = !o || o.interested_chg == null ? '—' : o.interested_chg > 0 ? 'up' : o.interested_chg < 0 ? 'down' : 'flat'; });
+dash.draw('t-chg', (el) => { const o = kpiRow(); emUnskel(el, 'em_kpi'); el.textContent = !o || o.interested_chg_abs == null ? '—' : d3.format('.1f')(o.interested_chg_abs) + '%'; });
+dash.draw('t-week', (el) => { const o = kpiRow(); el.textContent = o && o.week ? EMH.label(o.week) : '—'; });
+dash.draw('t-pos', (el) => { const o = kpiRow(); emUnskel(el, 'em_kpi'); el.textContent = o ? EMH.num(o.interested) : '—'; });
+dash.draw('t-prev', (el) => { const o = kpiRow(); emUnskel(el, 'em_kpi'); el.textContent = o ? EMH.num(o.interested_prev) : '—'; });
+dash.draw('t-rep', (el) => { const o = kpiRow(); emUnskel(el, 'em_kpi'); el.textContent = o ? EMH.num(o.replies) : '—'; });
+
+const EM_SERIES = [['interested', 'Interested'], ['maybe_later', 'Maybe later'], ['not_interested', 'Not interested'], ['other', 'Not categorised']];
+dash.draw('legend', (el) => {
+  el.replaceChildren();
+  EM_SERIES.forEach(([k, label], i) => {
+    const s = document.createElement('span'); s.style.marginRight = 'var(--cds-gap-md)';
+    const sw = document.createElement('span'); sw.style.cssText = `display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:${dash.colors[i]}`;
+    s.append(sw, document.createTextNode(label)); el.append(s);
+  });
+});
+
+function emFrame(el, data, maxV, tickFmt) {
+  el.replaceChildren();
+  const w = el.clientWidth || 320, h = 220, m = {t: 10, r: 8, b: 24, l: 8};
+  const y = d3.scaleLinear().domain([0, maxV || 1]).nice(4).range([h - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img');
+  const ticks = y.ticks(4); const probe = svg.append('g');
+  ticks.forEach((t) => probe.append('text').text(tickFmt(t)));
+  m.l = Math.ceil(d3.max(probe.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 20) + 8; probe.remove();
+  const x = d3.scaleBand().domain(data.map((d) => d.week)).range([m.l, w - m.r]).padding(0.25);
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end').text(tickFmt);
+  const every = Math.ceil(data.length / Math.max(2, Math.floor((w - m.l) / 52)));
+  svg.append('g').selectAll('text').data(data.filter((d, i) => (data.length - 1 - i) % every === 0)).join('text')
+    .attr('x', (d) => x(d.week) + x.bandwidth() / 2).attr('y', h - 6).attr('text-anchor', 'middle').text((d) => EMH.label(d.week));
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  const show = (ev, text) => { tip.style('display', null).text(text); const [px, py] = d3.pointer(ev, el); const tw = tip.node().offsetWidth;
+    tip.style('left', Math.max(0, Math.min(px - tw / 2, el.clientWidth - tw)) + 'px').style('top', Math.max(0, py - 40) + 'px'); };
+  return {svg, x, y, h, m, w, show, hide: () => tip.style('display', 'none')};
+}
+function emBad(el, st) {
+  el.replaceChildren(); const p = document.createElement('p'); p.className = st.status === 'error' ? 'err' : 'note';
+  p.textContent = st.status === 'error' ? 'Email data failed to load.' : '—'; el.append(p);
+}
+dash.draw('stack', (el) => {
+  const st = dash.data('em_weeks'); if (st.status !== 'ok') return emBad(el, st);
+  const data = st.data; const keys = EM_SERIES.map((s) => s[0]);
+  const f = emFrame(el, data, d3.max(data, (d) => d.replies), d3.format(','));
+  f.svg.attr('aria-label', 'Replies per week stacked by outcome');
+  const series = d3.stack().keys(keys)(data);
+  f.svg.append('g').selectAll('g').data(series).join('g').style('fill', (s, i) => dash.colors[i])
+    .selectAll('rect').data((s) => s).join('rect').attr('x', (d) => f.x(d.data.week)).attr('width', f.x.bandwidth())
+    .attr('y', (d) => f.y(d[1])).attr('height', (d) => Math.max(0, f.y(d[0]) - f.y(d[1]))).style('opacity', (d) => d.data.partial ? 0.45 : 1)
+    .on('pointermove', (ev, d) => f.show(ev, `Week of ${EMH.label(d.data.week)}${d.data.partial ? ' (so far)' : ''}: ${d.data.replies} replies · ${d.data.interested} interested · ${d.data.maybe_later} maybe · ${d.data.not_interested} not interested`))
+    .on('pointerleave', f.hide);
+});
+dash.draw('line', (el) => {
+  const st = dash.data('em_weeks'); if (st.status !== 'ok') return emBad(el, st);
+  const metric = el.dataset.metric; const data = st.data.filter((d) => d[metric] != null);
+  const f = emFrame(el, data, d3.max(data, (d) => d[metric]), (t) => t + '%');
+  f.svg.attr('aria-label', 'Positive share of replies per week');
+  const cx = (d) => f.x(d.week) + f.x.bandwidth() / 2;
+  f.svg.append('path').datum(data.filter((d) => !d.partial)).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('d', d3.line().x(cx).y((d) => f.y(d[metric])));
+  f.svg.append('g').selectAll('circle').data(data).join('circle').attr('cx', cx).attr('cy', (d) => f.y(d[metric])).attr('r', 3.5).style('fill', dash.colors[0]).style('opacity', (d) => d.partial ? 0.4 : 1);
+  f.svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => f.x(d.week)).attr('width', f.x.bandwidth()).attr('y', f.m.t).attr('height', f.h - f.m.b - f.m.t).attr('fill', 'transparent')
+    .on('pointermove', (ev, d) => f.show(ev, `Week of ${EMH.label(d.week)}${d.partial ? ' (so far)' : ''}: ${EMH.pct(d[metric])} (${d.interested} of ${d.replies})`)).on('pointerleave', f.hide);
+});
+
+function emCells(tr, vals) { vals.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); }); }
+dash.draw('acct-err', (el) => { const s = dash.data('em_account_wow'); el.textContent = s.status === 'error' ? 'Email data failed to load.' : ''; });
+dash.draw('acct-rows', (tb) => {
+  const s = dash.data('em_account_wow'); tb.replaceChildren(); if (s.status !== 'ok') return;
+  s.data.forEach((r) => {
+    const tr = document.createElement('tr');
+    emCells(tr, [r.account, EMH.num(r.interested), (r.interested_diff > 0 ? '+' : '') + r.interested_diff, EMH.num(r.replies), EMH.pct(r.positive_rate), EMH.num(r.running), EMH.pct(r.reply_rate), EMH.pct(r.bounce_rate), r.flag]);
+    tr.lastChild.className = 'flag';
+    tr.onclick = () => dash.setParams({account: emAcct() === r.account ? null : r.account});
+    tb.append(tr);
+  });
+});
+dash.draw('camp-top', (tb) => {
+  const s = dash.data('em_campaign_view'); tb.replaceChildren(); if (s.status !== 'ok') return;
+  s.data.filter((c) => c.delivery >= 500 && c.interested > 0).sort((a, b) => b.pos_per_1k - a.pos_per_1k).slice(0, 10).forEach((c) => {
+    const tr = document.createElement('tr'); tr.dataset.key = c.key;
+    emCells(tr, [c.campaign, EMH.num(c.delivery), EMH.num(c.interested), d3.format('.1f')(c.pos_per_1k)]); tb.append(tr);
+  });
+});
+dash.draw('camp-bad', (tb) => {
+  const s = dash.data('em_campaign_view'); tb.replaceChildren(); if (s.status !== 'ok') return;
+  s.data.filter((c) => c.issue).sort((a, b) => b.delivery - a.delivery).slice(0, 12).forEach((c) => {
+    const tr = document.createElement('tr'); tr.dataset.key = c.key;
+    emCells(tr, [c.campaign, EMH.num(c.delivery), EMH.pct(c.bounce_rate), EMH.pct(c.reply_rate), c.issue]); tr.lastChild.className = 'flag'; tb.append(tr);
+  });
+});
+
+function sig() { const s = dash.data('em_signals'); return s.status === 'ok' && s.data && s.data[0] ? s.data[0] : null; }
+dash.draw('i-b', (el) => { const o = sig(); el.textContent = o ? EMH.num(o.high_bounce) : '—'; });
+dash.draw('i-s', (el) => { const o = sig(); el.textContent = o ? EMH.pct(o.single_step_share) : '—'; });
+dash.draw('i-best', (el) => { const o = sig(); el.textContent = o && o.best_per_1k != null ? d3.format('.1f')(o.best_per_1k) : '—'; });
+dash.draw('i-med', (el) => { const o = sig(); el.textContent = o && o.median_per_1k != null ? d3.format('.1f')(o.median_per_1k) : '—'; });
+dash.draw('i-m', (el) => { const o = sig(); el.textContent = o ? EMH.num(o.maybe_4w) : '—'; });
+dash.draw('missing', (el) => {
+  const s = dash.data('em_accounts'); if (s.status !== 'ok') { el.textContent = ''; return; }
+  const bad = s.data.filter((a) => a.status !== 'ok').map((a) => a.account);
+  el.textContent = bad.length ? `Not included because their Woodpecker API key was refused: ${bad.join(', ')}.` : '';
+});
+dash.onData(() => {
+  const o = sig();
+  document.querySelectorAll('#idea-bounce').forEach((li) => { li.hidden = !!o && !o.high_bounce; });
+  document.querySelectorAll('#idea-steps').forEach((li) => { li.hidden = !!o && !(o.single_step_share >= 20); });
+  document.querySelectorAll('#idea-clone').forEach((li) => { li.hidden = !!o && o.best_per_1k == null; });
+  document.querySelectorAll('#idea-maybe').forEach((li) => { li.hidden = !!o && !o.maybe_4w; });
+});
+</script>

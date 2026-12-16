@@ -1,0 +1,401 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.lg{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.lg h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.lg h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.lg .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0}
+.lg .lede{font-size:var(--cds-font-size-body);margin:var(--cds-gap-xs) 0 0;max-width:60em}
+.lg .bar{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:center}
+.lg .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.lg .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.lg .tile .k{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.lg .tile .v{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:var(--cds-gap-xs) 0}
+.lg .tile .c{font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.lg .good{color:var(--color-ok)} .lg .bad{color:var(--color-bad)} .lg .flat{color:var(--color-fg-muted)}
+.lg .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-md)}
+.lg .chart{position:relative;min-height:220px}
+.lg .chart svg{display:block;width:100%}
+.lg .chart text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.lg .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-xs) var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap}
+.lg .tw{overflow-x:auto}
+.lg table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.lg th,.lg td{text-align:right;padding:var(--cds-pad-xs) var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.lg th:first-child,.lg td:first-child{text-align:left;white-space:normal;min-width:12em}
+.lg th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.lg tbody tr{cursor:pointer}
+.lg tbody tr:hover{background:var(--color-bg)}
+.lg .flag{color:var(--color-warn);text-align:left}
+.lg .ideas{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
+.lg .ideas b{font-weight:var(--cds-font-weight-medium)}
+.lg .note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.lg .err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+</style>
+
+<div class="lg">
+  <header id="top">
+    <h1>LinkedIn Ads lead generation</h1>
+    <p class="sub">All client ad accounts · ISO weeks (Mon–Sun) · spend in USD · last 90 days</p>
+    <p class="lede" id="takeaway">Lead-form leads were <b data-draw="t-dir">—</b> <b data-draw="t-chg" data-source="li_kpi" data-field="leads_chg_abs" data-row="0" class="dash-skeleton">—</b> in the week of <b data-draw="t-week">—</b> (<b data-draw="t-leads" data-source="li_kpi" data-field="leads" data-row="0" class="dash-skeleton">—</b> vs <b data-draw="t-prev" data-source="li_kpi" data-field="leads_prev" data-row="0" class="dash-skeleton">—</b> the week before), at <b data-draw="t-cpl" data-source="li_kpi" data-field="cpl" data-row="0" class="dash-skeleton">—</b> per lead.</p>
+  </header>
+
+  <div class="bar" id="filters">
+    <select class="dash-select" data-draw="acct" aria-label="Ad account" data-source="li_raw"></select>
+    <span class="note" data-draw="acct-note"></span>
+  </div>
+
+  <section id="kpis" aria-label="Last full week vs the week before">
+    <h2>Last full week vs the week before</h2>
+    <p class="sub" data-draw="kpi-window">—</p>
+    <div class="tiles" style="margin-top:var(--cds-gap-sm)">
+      <div class="card tile" id="tile-leads" data-embeddable><div class="k">Lead-form leads</div><div class="v" data-draw="k" data-k="leads" data-source="li_kpi" data-field="leads" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="leads" data-source="li_kpi" data-field="leads_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="leads" data-source="li_kpi" data-field="leads_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-cpl" data-embeddable><div class="k">Cost per lead</div><div class="v" data-draw="k" data-k="cpl" data-source="li_kpi" data-field="cpl" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="cpl" data-source="li_kpi" data-field="cpl_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="cpl" data-source="li_kpi" data-field="cpl_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-spend" data-embeddable><div class="k">Spend</div><div class="v" data-draw="k" data-k="spend" data-source="li_kpi" data-field="spend" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="spend" data-source="li_kpi" data-field="spend_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="spend" data-source="li_kpi" data-field="spend_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-conv" data-embeddable><div class="k">Website conversions</div><div class="v" data-draw="k" data-k="conversions" data-source="li_kpi" data-field="conversions" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="conversions" data-source="li_kpi" data-field="conversions_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="conversions" data-source="li_kpi" data-field="conversions_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-ctr" data-embeddable><div class="k">Click-through rate</div><div class="v" data-draw="k" data-k="ctr" data-source="li_kpi" data-field="ctr" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="ctr" data-source="li_kpi" data-field="ctr_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="ctr" data-source="li_kpi" data-field="ctr_prev" data-row="0"></span></div></div>
+      <div class="card tile" id="tile-compl" data-embeddable><div class="k">Form completion (leads ÷ form opens)</div><div class="v" data-draw="k" data-k="completion" data-source="li_kpi" data-field="completion" data-row="0">—</div><div class="c"><span data-draw="kc" data-k="completion" data-source="li_kpi" data-field="completion_chg" data-row="0"></span> <span class="flat" data-draw="kp" data-k="completion" data-source="li_kpi" data-field="completion_prev" data-row="0"></span></div></div>
+    </div>
+  </section>
+
+  <section class="charts" id="trends">
+    <div class="card" id="chart-leads" data-embeddable data-source="li_weeks">
+      <h2>Lead-form leads per week</h2>
+      <p class="sub">Lighter bar = current week so far</p>
+      <div class="chart" data-draw="bars" data-metric="leads"></div>
+    </div>
+    <div class="card" id="chart-cpl" data-embeddable data-source="li_weeks">
+      <h2>Cost per lead per week</h2>
+      <p class="sub">Spend ÷ lead-form leads, USD</p>
+      <div class="chart" data-draw="line" data-metric="cpl"></div>
+    </div>
+    <div class="card" id="chart-spend" data-embeddable data-source="li_weeks">
+      <h2>Spend per week</h2>
+      <p class="sub">USD</p>
+      <div class="chart" data-draw="bars" data-metric="spend"></div>
+    </div>
+    <div class="card" id="chart-ctr" data-embeddable data-source="li_weeks">
+      <h2>Click-through rate per week</h2>
+      <p class="sub">Clicks ÷ impressions</p>
+      <div class="chart" data-draw="line" data-metric="ctr"></div>
+    </div>
+  </section>
+
+  <section class="card" id="accounts" data-embeddable>
+    <h2>Accounts, last full week</h2>
+    <p class="sub">Change is against the week before. Click an account to filter the page.</p>
+    <p class="err" data-draw="acct-err"></p>
+    <div class="tw">
+      <table data-source="li_accounts" data-row-key="account">
+        <thead><tr><th data-field="account">Account</th><th data-field="spend">Spend</th><th data-field="leads">Leads</th><th data-field="leads_diff">Δ leads</th><th data-field="cpl">CPL</th><th data-field="cpl_prev">CPL prior wk</th><th data-field="ctr">CTR</th><th data-field="completion">Form completion</th><th data-field="conversions">Web conv.</th><th data-field="flag">Flag</th></tr></thead>
+        <tbody data-draw="acct-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="charts" id="campaigns">
+    <div class="card" id="top-campaigns" data-embeddable>
+      <h2>Top campaigns by leads, last full week</h2>
+      <div class="tw"><table data-source="li_campaigns" data-row-key="key">
+        <thead><tr><th data-field="key">Account · campaign</th><th data-field="leads">Leads</th><th data-field="cpl">CPL</th><th data-field="completion">Form compl.</th></tr></thead>
+        <tbody data-draw="camp-top"></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="leaks" data-embeddable>
+      <h2>Spending with no leads or conversions</h2>
+      <p class="sub">Last full week, $150+ spent</p>
+      <div class="tw"><table data-source="li_campaigns" data-row-key="key">
+        <thead><tr><th data-field="key">Account · campaign</th><th data-field="spend">Spend</th><th data-field="clicks">Clicks</th><th data-field="ctr">CTR</th></tr></thead>
+        <tbody data-draw="camp-leak"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="card" id="ideas" data-embeddable>
+    <h2>Ideas to improve</h2>
+    <p class="sub">The first three follow this week's numbers; the rest are plays to pitch.</p>
+    <ol class="ideas">
+      <li id="idea-leak"><b>Cut the leaks.</b> <span data-draw="i-leak-n" data-source="li_signals" data-field="leak_count" data-row="0">—</span> campaigns spent <span data-draw="i-leak-sp" data-source="li_signals" data-field="leak_spend" data-row="0">—</span> last week with no leads or conversions. Pause the ones that are not pure awareness plays, or swap their offer to a lead-gen form, and move the budget to the top campaigns.</li>
+      <li id="idea-conc"><b>Copy what works.</b> <span data-draw="i-top" data-source="li_signals" data-field="top_account" data-row="0">—</span> produced <span data-draw="i-top-share" data-source="li_signals" data-field="top_share" data-row="0">—</span> of all lead-form leads at <span data-draw="i-top-cpl" data-source="li_signals" data-field="top_cpl" data-row="0">—</span> per lead. Reuse its offer, form and audience setup as the template for accounts with a CPL above <span data-draw="i-med" data-source="li_signals" data-field="median_cpl" data-row="0">—</span> (the median).</li>
+      <li id="idea-form"><b>Fix the forms.</b> <span data-draw="i-form-n" data-source="li_signals" data-field="low_completion_count" data-row="0">—</span> accounts converted under 40% of form opens into leads. Cut forms to 3–4 pre-filled fields, drop free-text questions, and test a stronger thank-you offer (calendar link).</li>
+      <li><b>Retarget form openers.</b> Build a 30-day audience of people who opened a lead form but didn't submit, and hit them with a Conversation Ad that offers a meeting directly.</li>
+      <li><b>Join email and LinkedIn.</b> Upload each Woodpecker campaign's contacted list as a Matched Audience so prospects see the client's ads in the same week as the emails; compare reply rate for matched vs unmatched prospects.</li>
+      <li><b>Thought Leader Ads.</b> Promote the founder posts we already write as Thought Leader Ads to the target list; these usually get cheaper clicks than company-page ads and warm up cold-email prospects.</li>
+      <li><b>Speed to lead.</b> Push LinkedIn form leads into GoHighLevel the same way Woodpecker positives are synced, and trigger an instant SMS/email so every lead hears back within 5 minutes.</li>
+      <li><b>Weekly creative refresh rule.</b> Any campaign whose CTR drops under 0.4% for two weeks gets new creative; LinkedIn frequency fatigue shows up fast on small B2B audiences.</li>
+    </ol>
+  </section>
+
+  <details class="note" id="defs">
+    <summary>How the numbers are defined</summary>
+    <p>Leads are LinkedIn Lead Gen Form submissions. Website conversions are Insight Tag conversions and are counted separately. Cost per lead is spend ÷ lead-form leads, so accounts running only awareness or website-visit campaigns show high or no CPL. "Last full week" is the latest Monday–Sunday week before the current one. Accounts and campaigns with no impressions in a week are left out.</p>
+  </details>
+</div>
+
+<script>
+(function () {
+  const W = window.LGL = window.LGL || {};
+  // ISO week helpers (pure)
+  W.isoWeek = function (d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y = t.getUTCFullYear(); const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+    return y + '|' + String(w).padStart(2, '0');
+  };
+  W.monday = function (wk) {
+    const [y, w] = wk.split('|').map(Number);
+    const j4 = new Date(Date.UTC(y, 0, 4)); const day = j4.getUTCDay() || 7;
+    return new Date(Date.UTC(y, 0, 4 - day + 1 + (w - 1) * 7));
+  };
+  W.label = (wk) => d3.utcFormat('%b %-d')(W.monday(wk));
+  W.money = (v) => v == null ? '—' : '$' + d3.format(',.0f')(v);
+  W.pct = (v) => v == null ? '—' : d3.format('.1f')(v) + '%';
+  W.num = (v) => v == null ? '—' : d3.format(',.0f')(v);
+  W.fmt = {leads: W.num, conversions: W.num, spend: W.money, cpl: W.money, ctr: (v) => v == null ? '—' : d3.format('.2f')(v) + '%', completion: W.pct};
+  W.lowerIsBetter = {cpl: true};
+})();
+
+dash.loader('li_raw', {
+  description: 'Waits for the Supermetrics query to finish, then turns its header + value arrays into rows.',
+  fn: async ({answer, call}) => {
+    let a = answer;
+    for (let i = 0; i < 20 && a && a.data && a.data.status !== 'completed'; i++) {
+      if (a.success === false || a.data.status === 'failed') throw new Error((a.error && (a.error.message || a.error)) || 'Supermetrics query failed');
+      a = await call('get_async_query_results', {schedule_id: a.data.schedule_id}, {poll: true});
+    }
+    if (!a || !a.data || a.data.status !== 'completed') throw new Error((a && a.error && (a.error.message || a.error)) || 'Supermetrics query did not finish');
+    const ids = a.data.requested_field_ids;
+    const names = {yearWeekIso: 'week', profile: 'account', campaignName: 'campaign', impressions: 'impressions', clicks: 'clicks', landingPageClicks: 'landing_page_clicks', spend_usd: 'spend_usd', oneClickLeadFormOpens: 'form_opens', oneClickLeads: 'leads', conversions: 'conversions'};
+    const cols = ids.map((id) => names[id] || id);
+    const rows = (a.data.data || []).slice(1).map((r) => {
+      const o = {};
+      cols.forEach((c, i) => { o[c] = ['week', 'account', 'campaign'].includes(c) ? String(r[i]) : Number(r[i]) || 0; });
+      return o;
+    });
+    return {columns: cols, rows};
+  }
+});
+
+function lgFilter(raw) {
+  const acct = dash.params().account || '';
+  return acct ? raw.filter((r) => r.account === acct) : raw;
+}
+function lgSum(rows) {
+  const s = {spend: 0, impressions: 0, clicks: 0, form_opens: 0, leads: 0, conversions: 0};
+  rows.forEach((r) => { for (const k in s) s[k] += r[k === 'spend' ? 'spend_usd' : k]; });
+  return {
+    spend: Math.round(s.spend), impressions: s.impressions, clicks: s.clicks, form_opens: s.form_opens, leads: s.leads, conversions: s.conversions,
+    ctr: s.impressions ? Math.round(s.clicks / s.impressions * 10000) / 100 : null,
+    cpl: s.leads ? Math.round(s.spend / s.leads) : null,
+    completion: s.form_opens ? Math.round(s.leads / s.form_opens * 1000) / 10 : null
+  };
+}
+function lgWeeks(raw) {
+  const cur = LGL.isoWeek(new Date());
+  const weeks = Array.from(new Set(raw.map((r) => r.week))).sort();
+  const full = weeks.filter((w) => w < cur);
+  return {cur, weeks, last: full[full.length - 1], prev: full[full.length - 2]};
+}
+
+dash.calc('li_weeks', {
+  inputs: ['li_raw'], title: 'Weekly totals',
+  description: 'Lead-form leads, spend, CTR, CPL and form completion per ISO week, for the chosen account or all accounts. The first week of the 90-day window is partial and left out.',
+  fn: (li_raw) => {
+    const rows = lgFilter(li_raw); const {cur, weeks} = lgWeeks(li_raw);
+    return weeks.slice(1).map((w) => ({week: w, partial: w >= cur, ...lgSum(rows.filter((r) => r.week === w))}));
+  }
+});
+
+dash.calc('li_kpi', {
+  inputs: ['li_raw'], title: 'Last full week vs prior week',
+  description: 'Totals for the latest complete Monday–Sunday week and the week before, with % change (for CTR and completion, change in points).',
+  fn: (li_raw) => {
+    const rows = lgFilter(li_raw); const {last, prev} = lgWeeks(li_raw);
+    const a = lgSum(rows.filter((r) => r.week === last)); const b = lgSum(rows.filter((r) => r.week === prev));
+    const o = {week: last, prev_week: prev};
+    for (const k of ['leads', 'spend', 'cpl', 'conversions', 'ctr', 'completion']) {
+      o[k] = a[k]; o[k + '_prev'] = b[k];
+      const pts = k === 'ctr' || k === 'completion';
+      o[k + '_chg'] = a[k] == null || b[k] == null ? null : pts ? Math.round((a[k] - b[k]) * 100) / 100 : b[k] ? Math.round((a[k] - b[k]) / b[k] * 1000) / 10 : null;
+    }
+    o.leads_chg_abs = o.leads_chg == null ? null : Math.abs(o.leads_chg);
+    return [o];
+  }
+});
+
+dash.calc('li_accounts', {
+  inputs: ['li_raw'], title: 'Accounts, last full week',
+  description: 'Each account with spend in the last full week or the week before: totals, change in leads and a flag for spend without results.',
+  fn: (li_raw) => {
+    const {last, prev} = lgWeeks(li_raw);
+    const accts = Array.from(new Set(li_raw.filter((r) => r.week === last || r.week === prev).map((r) => r.account)));
+    return accts.map((acc) => {
+      const a = lgSum(li_raw.filter((r) => r.account === acc && r.week === last));
+      const b = lgSum(li_raw.filter((r) => r.account === acc && r.week === prev));
+      let flag = '';
+      if (a.spend >= 100 && !a.leads && !a.conversions) flag = 'Spend, no results';
+      else if (b.leads && a.leads < b.leads * 0.6) flag = 'Leads down 40%+';
+      else if (a.cpl && b.cpl && a.cpl > b.cpl * 1.5) flag = 'CPL up 50%+';
+      else if (a.form_opens >= 5 && a.completion < 40) flag = 'Low form completion';
+      return {account: acc, spend: a.spend, leads: a.leads, leads_diff: a.leads - b.leads, cpl: a.cpl, cpl_prev: b.cpl, ctr: a.ctr, completion: a.completion, conversions: a.conversions, flag};
+    }).sort((x, y) => y.leads - x.leads || y.spend - x.spend);
+  }
+});
+
+dash.calc('li_campaigns', {
+  inputs: ['li_raw'], title: 'Campaigns, last full week',
+  description: 'Campaign totals for the last full week (chosen account or all), keyed by account and campaign name.',
+  fn: (li_raw) => {
+    const rows = lgFilter(li_raw).filter((r) => r.week === lgWeeks(li_raw).last);
+    const g = d3.group(rows, (r) => r.account + ' · ' + r.campaign);
+    return Array.from(g, ([key, rs]) => ({key, account: rs[0].account, campaign: rs[0].campaign, ...lgSum(rs)}));
+  }
+});
+
+dash.calc('li_signals', {
+  inputs: ['li_campaigns', 'li_accounts', 'li_kpi'], title: 'Signals behind the ideas',
+  description: 'Spend with no results, the account with the most leads and its share, median account CPL, and accounts with low form completion.',
+  fn: (li_campaigns, li_accounts, li_kpi) => {
+    const leaks = li_campaigns.filter((c) => c.spend >= 150 && !c.leads && !c.conversions);
+    const withLeads = li_accounts.filter((a) => a.leads > 0);
+    const top = withLeads[0];
+    const total = d3.sum(li_accounts, (a) => a.leads);
+    return [{
+      leak_count: leaks.length, leak_spend: Math.round(d3.sum(leaks, (c) => c.spend)),
+      top_account: top ? top.account : null, top_share: top && total ? Math.round(top.leads / total * 1000) / 10 : null, top_cpl: top ? top.cpl : null,
+      median_cpl: withLeads.length ? Math.round(d3.median(withLeads, (a) => a.cpl)) : null,
+      low_completion_count: li_accounts.filter((a) => a.completion != null && a.completion < 40).length
+    }];
+  }
+});
+
+// ---------- drawings ----------
+function lgStatus(id) { return dash.data(id); }
+function lgUnskel(el, st) { if (st.status !== 'loading') el.classList.remove('dash-skeleton'); }
+
+dash.draw('acct', (sel) => {
+  const g = dash.data('li_raw');
+  const accts = g.status === 'ok' ? Array.from(new Set(g.data.map((r) => r.account))).sort(d3.ascending) : [];
+  sel.replaceChildren(new Option('All accounts', ''), ...accts.map((a) => new Option(a, a)));
+  sel.value = dash.params().account || '';
+  sel.onchange = () => dash.setParams({account: sel.value || null});
+});
+dash.draw('acct-note', (el) => { el.textContent = dash.params().account ? 'Showing one account. The accounts table always lists all.' : ''; });
+
+function kpiRow() { const k = dash.data('li_kpi'); return k.status === 'ok' && k.data && k.data[0] ? k.data[0] : null; }
+
+dash.draw('kpi-window', (el) => {
+  const o = kpiRow();
+  el.textContent = o && o.week ? `Week of ${LGL.label(o.week)} vs week of ${o.prev_week ? LGL.label(o.prev_week) : '—'}` : '—';
+});
+dash.draw('k', (el) => {
+  const o = kpiRow(); const k = el.dataset.k; lgUnskel(el, dash.data('li_kpi'));
+  el.textContent = o ? LGL.fmt[k](o[k]) : '—';
+});
+dash.draw('kc', (el) => {
+  const o = kpiRow(); const k = el.dataset.k;
+  el.className = '';
+  if (!o || o[k + '_chg'] == null) { el.textContent = o ? 'no prior-week value' : ''; el.classList.add('flat'); return; }
+  const v = o[k + '_chg']; const pts = k === 'ctr' || k === 'completion';
+  const s = (v > 0 ? '+' : v < 0 ? '−' : '±') + d3.format(pts ? '.2f' : '.1f')(Math.abs(v)) + (pts ? ' pts' : '%');
+  el.textContent = s;
+  if (k === 'spend' || v === 0) el.classList.add('flat');
+  else el.classList.add((v > 0) !== !!LGL.lowerIsBetter[k] ? 'good' : 'bad');
+});
+
+dash.draw('kp', (el) => { const o = kpiRow(); const k = el.dataset.k; el.textContent = o && o[k + '_chg'] != null ? 'vs ' + LGL.fmt[k](o[k + '_prev']) : ''; });
+dash.draw('t-dir', (el) => { const o = kpiRow(); el.textContent = !o || o.leads_chg == null ? '—' : o.leads_chg > 0 ? 'up' : o.leads_chg < 0 ? 'down' : 'flat'; });
+dash.draw('t-chg', (el) => { const o = kpiRow(); lgUnskel(el, dash.data('li_kpi')); el.textContent = !o || o.leads_chg_abs == null ? '—' : d3.format('.1f')(o.leads_chg_abs) + '%'; });
+dash.draw('t-week', (el) => { const o = kpiRow(); el.textContent = o && o.week ? LGL.label(o.week) : '—'; });
+dash.draw('t-leads', (el) => { const o = kpiRow(); lgUnskel(el, dash.data('li_kpi')); el.textContent = o ? LGL.num(o.leads) : '—'; });
+dash.draw('t-prev', (el) => { const o = kpiRow(); lgUnskel(el, dash.data('li_kpi')); el.textContent = o ? LGL.num(o.leads_prev) : '—'; });
+dash.draw('t-cpl', (el) => { const o = kpiRow(); lgUnskel(el, dash.data('li_kpi')); el.textContent = o ? LGL.money(o.cpl) : '—'; });
+
+function lgChart(el, kind) {
+  const st = dash.data('li_weeks'); const metric = el.dataset.metric;
+  if (st.status !== 'ok') { el.replaceChildren(); const p = document.createElement('p'); p.className = st.status === 'error' ? 'err' : 'note'; p.textContent = st.status === 'error' ? 'LinkedIn data failed to load.' : '—'; el.append(p); return; }
+  const data = st.data.filter((d) => d[metric] != null);
+  el.replaceChildren();
+  const w = el.clientWidth || 320, h = 200, m = {t: 10, r: 8, b: 24, l: 8};
+  const fmt = LGL.fmt[metric];
+  const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d[metric]) || 1]).nice(4).range([h - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', `${metric} per week`);
+  // left margin from widest tick
+  const ticks = y.ticks(4); const probe = svg.append('g');
+  ticks.forEach((t) => probe.append('text').text(metric === 'ctr' ? d3.format('.1f')(t) + '%' : metric === 'leads' ? d3.format(',')(t) : d3.format('$~s')(t)));
+  m.l = Math.ceil(d3.max(probe.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 20) + 8; probe.remove();
+  const x = d3.scaleBand().domain(data.map((d) => d.week)).range([m.l, w - m.r]).padding(0.25);
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end')
+    .text((t) => metric === 'ctr' ? d3.format('.1f')(t) + '%' : metric === 'leads' ? d3.format(',')(t) : d3.format('$~s')(t));
+  const every = Math.ceil(data.length / Math.max(2, Math.floor((w - m.l) / 52)));
+  svg.append('g').selectAll('text').data(data.filter((d, i) => (data.length - 1 - i) % every === 0)).join('text')
+    .attr('x', (d) => x(d.week) + x.bandwidth() / 2).attr('y', h - 6).attr('text-anchor', 'middle').text((d) => LGL.label(d.week));
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  const show = (ev, d) => {
+    tip.style('display', null).text(`Week of ${LGL.label(d.week)}${d.partial ? ' (so far)' : ''}: ${fmt(d[metric])}`);
+    const [px, py] = d3.pointer(ev, el); const tw = tip.node().offsetWidth;
+    tip.style('left', Math.max(0, Math.min(px - tw / 2, el.clientWidth - tw)) + 'px').style('top', Math.max(0, py - 36) + 'px');
+  };
+  const hide = () => tip.style('display', 'none');
+  if (kind === 'bars') {
+    svg.append('g').selectAll('rect').data(data).join('rect')
+      .attr('x', (d) => x(d.week)).attr('width', x.bandwidth()).attr('y', (d) => y(d[metric])).attr('height', (d) => y(0) - y(d[metric])).attr('rx', 2)
+      .style('fill', dash.colors[0]).style('opacity', (d) => d.partial ? 0.4 : 1)
+      .on('pointermove', show).on('pointerleave', hide);
+  } else {
+    const full = data.filter((d) => !d.partial);
+    svg.append('path').datum(full).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2)
+      .attr('d', d3.line().x((d) => x(d.week) + x.bandwidth() / 2).y((d) => y(d[metric])));
+    svg.append('g').selectAll('circle').data(data).join('circle').attr('cx', (d) => x(d.week) + x.bandwidth() / 2).attr('cy', (d) => y(d[metric])).attr('r', 3.5)
+      .style('fill', dash.colors[0]).style('opacity', (d) => d.partial ? 0.4 : 1);
+    svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.week)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', h - m.b - m.t)
+      .attr('fill', 'transparent').on('pointermove', show).on('pointerleave', hide);
+  }
+}
+dash.draw('bars', (el) => lgChart(el, 'bars'));
+dash.draw('line', (el) => lgChart(el, 'line'));
+
+function lgCells(tr, vals) { vals.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); }); }
+
+dash.draw('acct-err', (el) => { const s = dash.data('li_accounts'); el.textContent = s.status === 'error' ? 'LinkedIn data failed to load.' : ''; });
+dash.draw('acct-rows', (tb) => {
+  const s = dash.data('li_accounts'); tb.replaceChildren(); if (s.status !== 'ok') return;
+  s.data.forEach((r) => {
+    const tr = document.createElement('tr');
+    lgCells(tr, [r.account, LGL.money(r.spend), LGL.num(r.leads), (r.leads_diff > 0 ? '+' : '') + r.leads_diff, LGL.money(r.cpl), LGL.money(r.cpl_prev), LGL.fmt.ctr(r.ctr), LGL.pct(r.completion), LGL.num(r.conversions), r.flag]);
+    tr.lastChild.className = 'flag';
+    tr.onclick = () => dash.setParams({account: dash.params().account === r.account ? null : r.account});
+    tb.append(tr);
+  });
+});
+dash.draw('camp-top', (tb) => {
+  const s = dash.data('li_campaigns'); tb.replaceChildren(); if (s.status !== 'ok') return;
+  s.data.filter((c) => c.leads > 0).sort((a, b) => b.leads - a.leads).slice(0, 8).forEach((c) => {
+    const tr = document.createElement('tr');
+    lgCells(tr, [c.key, LGL.num(c.leads), LGL.money(c.cpl), LGL.pct(c.completion)]); tb.append(tr);
+  });
+});
+dash.draw('camp-leak', (tb) => {
+  const s = dash.data('li_campaigns'); tb.replaceChildren(); if (s.status !== 'ok') return;
+  s.data.filter((c) => c.spend >= 150 && !c.leads && !c.conversions).sort((a, b) => b.spend - a.spend).slice(0, 10).forEach((c) => {
+    const tr = document.createElement('tr');
+    lgCells(tr, [c.key, LGL.money(c.spend), LGL.num(c.clicks), LGL.fmt.ctr(c.ctr)]); tb.append(tr);
+  });
+});
+
+function sig() { const s = dash.data('li_signals'); return s.status === 'ok' && s.data && s.data[0] ? s.data[0] : null; }
+dash.draw('i-leak-n', (el) => { const o = sig(); el.textContent = o ? LGL.num(o.leak_count) : '—'; });
+dash.draw('i-leak-sp', (el) => { const o = sig(); el.textContent = o ? LGL.money(o.leak_spend) : '—'; });
+dash.draw('i-top', (el) => { const o = sig(); el.textContent = o && o.top_account ? o.top_account : '—'; });
+dash.draw('i-top-share', (el) => { const o = sig(); el.textContent = o ? LGL.pct(o.top_share) : '—'; });
+dash.draw('i-top-cpl', (el) => { const o = sig(); el.textContent = o ? LGL.money(o.top_cpl) : '—'; });
+dash.draw('i-med', (el) => { const o = sig(); el.textContent = o ? LGL.money(o.median_cpl) : '—'; });
+dash.draw('i-form-n', (el) => { const o = sig(); el.textContent = o ? LGL.num(o.low_completion_count) : '—'; });
+
+dash.onData(() => {
+  const o = sig();
+  document.querySelectorAll('#idea-leak').forEach((li) => { li.hidden = !!o && !o.leak_count; });
+  document.querySelectorAll('#idea-conc').forEach((li) => { li.hidden = !!o && !o.top_account; });
+  document.querySelectorAll('#idea-form').forEach((li) => { li.hidden = !!o && !o.low_completion_count; });
+});
+</script>

@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .env
+# generated dashboard data (rebuilt on each refresh)
+data/email_weekly.json
+dashboards/*/*.json
+data/woodpecker_snapshots.jsonl
