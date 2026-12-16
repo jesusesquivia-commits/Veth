@@ -40,7 +40,7 @@
   </header>
 
   <div class="bar" id="filters">
-    <select class="dash-select" data-draw="acct" aria-label="Ad account" data-source="li_raw"></select>
+    <select class="dash-select" data-draw="acct" aria-label="Ad account" data-source="li_accounts_list"></select>
     <span class="note" data-draw="acct-note"></span>
   </div>
 
@@ -81,12 +81,12 @@
   </section>
 
   <section class="card" id="accounts" data-embeddable>
-    <h2>Accounts, last full week</h2>
-    <p class="sub">Change is against the week before. Click an account to filter the page.</p>
+    <h2>All ad accounts, last full week</h2>
+    <p class="sub">Every ad account the access token can reach: <span data-draw="n-accts" data-source="li_account_counts" data-field="total" data-row="0">—</span> accounts, <span data-draw="n-active" data-source="li_account_counts" data-field="active_12w" data-row="0">—</span> with impressions in the last 12 weeks. Change is against the week before. Click an account to filter the page.</p>
     <p class="err" data-draw="acct-err"></p>
     <div class="tw">
-      <table data-source="li_accounts" data-row-key="account">
-        <thead><tr><th data-field="account">Account</th><th data-field="spend">Spend</th><th data-field="leads">Leads</th><th data-field="leads_diff">Δ leads</th><th data-field="cpl">CPL</th><th data-field="cpl_prev">CPL prior wk</th><th data-field="ctr">CTR</th><th data-field="completion">Form completion</th><th data-field="conversions">Web conv.</th><th data-field="flag">Flag</th></tr></thead>
+      <table data-source="li_accounts" data-row-key="account_id">
+        <thead><tr><th data-field="account">Account</th><th data-field="account_id">ID</th><th data-field="status">Status</th><th data-field="spend">Spend</th><th data-field="leads">Leads</th><th data-field="leads_diff">Δ leads</th><th data-field="cpl">CPL</th><th data-field="cpl_prev">CPL prior wk</th><th data-field="ctr">CTR</th><th data-field="completion">Form completion</th><th data-field="conversions">Web conv.</th><th data-field="last_active">Last active week</th><th data-field="flag">Flag</th></tr></thead>
         <tbody data-draw="acct-rows"></tbody>
       </table>
     </div>
@@ -156,7 +156,7 @@
 
 function lgFilter(raw) {
   const acct = dash.params().account || '';
-  return acct ? raw.filter((r) => r.account === acct) : raw;
+  return acct ? raw.filter((r) => r.account_id === acct) : raw;
 }
 function lgSum(rows) {
   const s = {spend: 0, impressions: 0, clicks: 0, form_opens: 0, leads: 0, conversions: 0};
@@ -202,22 +202,34 @@ dash.calc('li_kpi', {
 });
 
 dash.calc('li_accounts', {
-  inputs: ['li_raw'], title: 'Accounts, last full week',
-  description: 'Each account with spend in the last full week or the week before: totals, change in leads and a flag for spend without results.',
-  fn: (li_raw) => {
+  inputs: ['li_raw', 'li_accounts_list'], title: 'All ad accounts, last full week',
+  description: 'Every ad account the access token reaches, with last-full-week totals, change in leads, the last week it had impressions, and a flag.',
+  fn: (li_raw, li_accounts_list) => {
     const {last, prev} = lgWeeks(li_raw);
-    const accts = Array.from(new Set(li_raw.filter((r) => r.week === last || r.week === prev).map((r) => r.account)));
-    return accts.map((acc) => {
-      const a = lgSum(li_raw.filter((r) => r.account === acc && r.week === last));
-      const b = lgSum(li_raw.filter((r) => r.account === acc && r.week === prev));
+    return li_accounts_list.map((acc) => {
+      const mine = li_raw.filter((r) => r.account_id === acc.account_id);
+      const a = lgSum(mine.filter((r) => r.week === last));
+      const b = lgSum(mine.filter((r) => r.week === prev));
+      const weeks = mine.map((r) => r.week).sort();
+      const lastActive = weeks.length ? weeks[weeks.length - 1] : null;
       let flag = '';
-      if (a.spend >= 100 && !a.leads && !a.conversions) flag = 'Spend, no results';
+      if (acc.status === 'NOT_FOUND') flag = 'LinkedIn no longer finds this account';
+      else if (!lastActive) flag = 'No impressions in 12 weeks';
+      else if (!a.impressions && !b.impressions) flag = 'Paused for 2+ weeks';
+      else if (a.spend >= 100 && !a.leads && !a.conversions) flag = 'Spend, no results';
       else if (b.leads && a.leads < b.leads * 0.6) flag = 'Leads down 40%+';
       else if (a.cpl && b.cpl && a.cpl > b.cpl * 1.5) flag = 'CPL up 50%+';
       else if (a.form_opens >= 5 && a.completion < 40) flag = 'Low form completion';
-      return {account: acc, spend: a.spend, leads: a.leads, leads_diff: a.leads - b.leads, cpl: a.cpl, cpl_prev: b.cpl, ctr: a.ctr, completion: a.completion, conversions: a.conversions, flag};
-    }).sort((x, y) => y.leads - x.leads || y.spend - x.spend);
+      return {account_id: acc.account_id, account: acc.account, status: acc.status, spend: a.spend, leads: a.leads, leads_diff: a.leads - b.leads,
+        cpl: a.cpl, cpl_prev: b.cpl, ctr: a.ctr, completion: a.completion, conversions: a.conversions, last_active: lastActive, flag};
+    }).sort((x, y) => y.leads - x.leads || y.spend - x.spend || (y.last_active || '').localeCompare(x.last_active || '') || x.account.localeCompare(y.account));
   }
+});
+
+dash.calc('li_account_counts', {
+  inputs: ['li_accounts'], title: 'Account counts',
+  description: 'How many ad accounts the token reaches, and how many had impressions in the last 12 weeks.',
+  fn: (li_accounts) => [{total: li_accounts.length, active_12w: li_accounts.filter((a) => a.last_active).length}]
 });
 
 dash.calc('li_campaigns', {
@@ -252,9 +264,9 @@ function lgStatus(id) { return dash.data(id); }
 function lgUnskel(el, st) { if (st.status !== 'loading') el.classList.remove('dash-skeleton'); }
 
 dash.draw('acct', (sel) => {
-  const g = dash.data('li_raw');
-  const accts = g.status === 'ok' ? Array.from(new Set(g.data.map((r) => r.account))).sort(d3.ascending) : [];
-  sel.replaceChildren(new Option('All accounts', ''), ...accts.map((a) => new Option(a, a)));
+  const g = dash.data('li_accounts_list');
+  const accts = g.status === 'ok' ? g.data.filter((a) => a.status !== 'NOT_FOUND').slice().sort((x, y) => x.account.localeCompare(y.account)) : [];
+  sel.replaceChildren(new Option('All accounts', ''), ...accts.map((a) => new Option(`${a.account} (${a.account_id})`, a.account_id)));
   sel.value = dash.params().account || '';
   sel.onchange = () => dash.setParams({account: sel.value || null});
 });
@@ -336,14 +348,17 @@ dash.draw('line', (el) => lgChart(el, 'line'));
 
 function lgCells(tr, vals) { vals.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); }); }
 
+dash.draw('n-accts', (el) => { const c = dash.data('li_account_counts'); el.textContent = c.status === 'ok' && c.data[0] ? c.data[0].total : '—'; });
+dash.draw('n-active', (el) => { const c = dash.data('li_account_counts'); el.textContent = c.status === 'ok' && c.data[0] ? c.data[0].active_12w : '—'; });
 dash.draw('acct-err', (el) => { const s = dash.data('li_accounts'); el.textContent = s.status === 'error' ? 'LinkedIn data failed to load.' : ''; });
 dash.draw('acct-rows', (tb) => {
   const s = dash.data('li_accounts'); tb.replaceChildren(); if (s.status !== 'ok') return;
   s.data.forEach((r) => {
     const tr = document.createElement('tr');
-    lgCells(tr, [r.account, LGL.money(r.spend), LGL.num(r.leads), (r.leads_diff > 0 ? '+' : '') + r.leads_diff, LGL.money(r.cpl), LGL.money(r.cpl_prev), LGL.fmt.ctr(r.ctr), LGL.pct(r.completion), LGL.num(r.conversions), r.flag]);
+    const st = {ACTIVE: 'Active', REMOVED: 'Removed', NOT_FOUND: 'Not found', DRAFT: 'Draft', CANCELED: 'Canceled', PENDING_DELETION: 'Pending deletion'}[r.status] || r.status;
+    lgCells(tr, [r.account, r.account_id, st, LGL.money(r.spend), LGL.num(r.leads), (r.leads_diff > 0 ? '+' : '') + r.leads_diff, LGL.money(r.cpl), LGL.money(r.cpl_prev), LGL.fmt.ctr(r.ctr), LGL.pct(r.completion), LGL.num(r.conversions), r.last_active ? LGL.label(r.last_active) : 'None', r.flag]);
     tr.lastChild.className = 'flag';
-    tr.onclick = () => dash.setParams({account: dash.params().account === r.account ? null : r.account});
+    tr.onclick = () => { if (r.status !== 'NOT_FOUND') dash.setParams({account: dash.params().account === r.account_id ? null : r.account_id}); };
     tb.append(tr);
   });
 });

@@ -26,7 +26,7 @@ Local run: `WOODPECKER_API_KEY=… GHL_TOKEN=… GHL_LOCATION_ID=… python scri
 
 Two Claude dashboards track lead generation week over week (last full Mon–Sun week vs the one before) and suggest what to improve:
 
-- **LinkedIn Ads** (`dashboards/linkedin/index.html`): built from the LinkedIn Marketing API with the access token saved as a network secret for `api.linkedin.com` on the cloud environment (the proxy adds it; elsewhere set `LINKEDIN_TOKEN`). Refresh with `python scripts/dashboards/linkedin_weekly.py`, then upload `dashboards/linkedin/linkedin_weekly.json` to the dashboard.
+- **LinkedIn Ads** (`dashboards/linkedin/index.html`): built from the LinkedIn Marketing API with the access token saved as a network secret for `api.linkedin.com` on the cloud environment (the proxy adds it; elsewhere set `LINKEDIN_TOKEN`). Refresh with `python scripts/dashboards/linkedin_weekly.py`, then upload `dashboards/linkedin/linkedin_weekly.json` and `linkedin_accounts.json` (every ad account the token reaches, active or not) to the dashboard.
 - **Cold email** (`dashboards/email/index.html`): built from the Woodpecker API for every `WOODPECKER_KEY_<ACCOUNT>` key, refreshed weekly by a scheduled Claude task.
 
 Email refresh, by hand:
