@@ -25,7 +25,8 @@ Environment variables (a source with no credentials is skipped):
   LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET / LINKEDIN_REFRESH_TOKEN
   LINKEDIN_ACCOUNT_IDS       optional, comma-separated ad account IDs to limit the check
   LINKEDIN_VERSION           optional, LinkedIn-Version header (default below)
-  WOODPECKER_API_KEY         one key, or several as "Client A=key1,Client B=key2"
+  WOODPECKER_API_KEY         agency HQ key (checks every active client account), a single
+                             account key, or several as "Client A=key1,Client B=key2"
   INSTANTLY_API_KEY          one key, or several as "Workspace A=key1,Workspace B=key2"
 
 Usage:
@@ -51,7 +52,7 @@ INSTANTLY_API = "https://api.instantly.ai/api/v2"
 WINDOW_DAYS = 7          # "this week"
 RECENT_DAYS = 30         # LinkedIn: ignore campaigns with no spend in this many days
 BUDGET_WARN = 0.9        # LinkedIn: warn when lifetime spend reaches 90% of total budget
-MAX_LINES = 15           # per section, the rest is summarised as "+N more"
+MAX_LINES = 25           # per section, the rest is summarised as "+N more"
 
 NOW = dt.datetime.now(dt.timezone.utc)
 TODAY = NOW.date()
@@ -146,7 +147,7 @@ class Section:
         out = [f"*{self.title}* ({len(self.lines) + self.older})"]
         out += [f"• {l}" for l in self.lines[:MAX_LINES]]
         if len(self.lines) > MAX_LINES:
-            out.append(f"• _+{len(self.lines) - MAX_LINES} more_")
+            out.append(f"• _+{len(self.lines) - MAX_LINES} more (full list in the GitHub Actions log)_")
         if self.older:
             out.append(f"• _{self.older} {self.older_note}_")
         return out
@@ -308,6 +309,30 @@ def check_linkedin():
 
 # --------------------------------------------------------------------------- Woodpecker
 
+def woodpecker_accounts(keys):
+    """Yield (label, headers, state prefix) for every account to check.
+
+    An agency HQ key reaches every active client account through the x-company-id
+    header, so one key covers them all. Any other key covers its own account.
+    """
+    for label, key in keys:
+        hdr = {"x-api-key": key}
+        companies, page = [], 1
+        try:
+            while True:
+                res = http("GET", f"{WOODPECKER_API}/v2/agency/companies?active=true&page={page}", hdr) or {}
+                companies += res.get("content") or []
+                pages = (res.get("pagination_data") or {}).get("total_pages") or 1
+                if page >= pages:
+                    break
+                page += 1
+        except RuntimeError:
+            companies = []  # not an agency HQ key: a single account
+        yield (label or "HQ" if companies else label), hdr, f"{label}:"
+        for co in companies:
+            yield co.get("name") or str(co["id"]), {**hdr, "x-company-id": str(co["id"])}, f"{label}:{co['id']}:"
+
+
 def check_woodpecker(state, new_state):
     keys = keys_from_env("WOODPECKER_API_KEY")
     if not keys:
@@ -316,68 +341,84 @@ def check_woodpecker(state, new_state):
     done = Section(":white_check_mark: Completed")
     empty = Section(":inbox_tray: Running but out of prospects (nothing left in queue)")
     paused = Section(":double_vertical_bar: Paused / stopped")
-    totals = {"sent": 0, "replied": 0, "interested": 0, "running": 0}
+    failed = Section(":x: Couldn't check these accounts")
+    totals = {"sent": 0, "replied": 0, "interested": 0, "running": 0, "accounts": 0}
+    old = state.get("woodpecker", {})
     new_state["woodpecker"] = {}
 
-    for label, key in keys:
-        hdr = {"x-api-key": key}
-        res = http("GET", f"{WOODPECKER_API}/v1/campaign_list?status=RUNNING,PAUSED,STOPPED,COMPLETED", hdr)
-        if isinstance(res, dict):  # v1 returns an object on errors
-            raise RuntimeError(f"Woodpecker{' ' + label if label else ''}: {res}")
-        for c in res or []:
-            ref = f"{label}:{c['id']}"
-            prev = state.get("woodpecker", {}).get(ref, {})
-            status = c.get("status")
-            changed = prev.get("status") != status
-            entry = {"status": status, **{k: prev.get(k) for k in ("sent", "replied", "interested")}}
-            new_state["woodpecker"][ref] = entry
+    for label, hdr, prefix in woodpecker_accounts(keys):
+        try:
+            check_woodpecker_account(label, hdr, prefix, old, new_state["woodpecker"], first_run,
+                                     done, empty, paused, totals)
+            totals["accounts"] += 1
+        except Exception as e:  # one client failing shouldn't hide the other 70
+            failed.add(f"{esc(label or 'Woodpecker')}: {esc(str(e)[:150])}")
+            print(f"Woodpecker {label}: {e}", file=sys.stderr)
+            # keep last week's state for this account so nothing looks "new" next week
+            new_state["woodpecker"].update({k: v for k, v in old.items()
+                                            if k.startswith(prefix) and k[len(prefix):].isdigit()})
 
-            if status == "COMPLETED" and not changed:
-                continue
-            if status == "COMPLETED" and first_run:
-                done.older += 1  # no completion date in the API: count it, list newly completed ones from next week
-                done.older_note = "completed before this check started (new ones are listed from next week)"
-                continue
-
-            detail = http("GET", f"{WOODPECKER_API}/v1/campaign_list?id={c['id']}", hdr) or []
-            st = (detail[0] if isinstance(detail, list) and detail else {}).get("stats") or {}
-            for k in ("sent", "replied", "interested"):
-                entry[k] = st.get(k, 0)
-            delta = {k: st.get(k, 0) - prev[k] if prev.get(k) is not None else None
-                     for k in ("sent", "replied", "interested")}
-            name = esc(c.get("name") or c["id"]) + (f" ({esc(label)})" if label else "")
-            lifetime = (f"{plural(st.get('prospects'), 'prospect')} · {num(st.get('sent'))} sent · "
-                        f"{plural(st.get('replied'), 'reply', 'replies')} · {num(st.get('interested'))} interested")
-
-            if status == "RUNNING":
-                totals["running"] += 1
-                for k in ("sent", "replied", "interested"):
-                    totals[k] += delta[k] or 0
-                if st and st.get("prospects") and not st.get("queue"):
-                    empty.add(f"{name} — {lifetime}")
-            elif status == "COMPLETED":
-                done.add(f"{name} — {lifetime}")
-            else:  # PAUSED / STOPPED
-                if not changed and not delta["sent"]:
-                    paused.older += 1
-                    continue
-                why = status.lower()
-                if status == "PAUSED":
-                    try:
-                        v2 = http("GET", f"{WOODPECKER_API}/v2/campaigns/{c['id']}", hdr) or {}
-                        if v2.get("bounce_shield_autopaused_at"):
-                            why = "auto-paused by Bounce Shield (high bounce rate)"
-                    except RuntimeError:
-                        pass
-                paused.add(f"{name} — {why} · {lifetime}")
-
+    accounts = f" across {plural(totals['accounts'], 'account')}" if totals["accounts"] > 1 else ""
     if first_run:
-        summary = f"{plural(totals['running'], 'campaign')} running (weekly sent/reply numbers start next week)"
+        summary = (f"{plural(totals['running'], 'campaign')} running{accounts} "
+                   "(weekly sent/reply numbers start next week)")
     else:
         summary = (f"Last 7 days: {plural(totals['sent'], 'email')} sent · "
                    f"{plural(totals['replied'], 'reply', 'replies')} · {num(totals['interested'])} interested · "
-                   f"{plural(totals['running'], 'campaign')} running")
-    return [done, empty, paused], summary
+                   f"{plural(totals['running'], 'campaign')} running{accounts}")
+    return [failed, done, empty, paused], summary
+
+
+def check_woodpecker_account(label, hdr, prefix, state_wp, new_wp, first_run, done, empty, paused, totals):
+    res = http("GET", f"{WOODPECKER_API}/v1/campaign_list?status=RUNNING,PAUSED,STOPPED,COMPLETED", hdr)
+    if isinstance(res, dict):  # v1 returns an object on errors
+        raise RuntimeError(str(res))
+    for c in res or []:
+        ref = f"{prefix}{c['id']}"
+        prev = state_wp.get(ref, {})
+        status = c.get("status")
+        changed = prev.get("status") != status
+        entry = {"status": status, **{k: prev.get(k) for k in ("sent", "replied", "interested")}}
+        new_wp[ref] = entry
+
+        if status == "COMPLETED" and not changed:
+            continue
+        if status == "COMPLETED" and first_run:
+            done.older += 1  # no completion date in the API: count it, list newly completed ones from next week
+            done.older_note = "completed before this check started (new ones are listed from next week)"
+            continue
+
+        detail = http("GET", f"{WOODPECKER_API}/v1/campaign_list?id={c['id']}", hdr) or []
+        st = (detail[0] if isinstance(detail, list) and detail else {}).get("stats") or {}
+        for k in ("sent", "replied", "interested"):
+            entry[k] = st.get(k, 0)
+        delta = {k: st.get(k, 0) - prev[k] if prev.get(k) is not None else None
+                 for k in ("sent", "replied", "interested")}
+        name = esc(c.get("name") or c["id"]) + (f" ({esc(label)})" if label else "")
+        lifetime = (f"{plural(st.get('prospects'), 'prospect')} · {num(st.get('sent'))} sent · "
+                    f"{plural(st.get('replied'), 'reply', 'replies')} · {num(st.get('interested'))} interested")
+
+        if status == "RUNNING":
+            totals["running"] += 1
+            for k in ("sent", "replied", "interested"):
+                totals[k] += delta[k] or 0
+            if st and st.get("prospects") and not st.get("queue"):
+                empty.add(f"{name} — {lifetime}")
+        elif status == "COMPLETED":
+            done.add(f"{name} — {lifetime}")
+        else:  # PAUSED / STOPPED
+            if not changed and not delta["sent"]:
+                paused.older += 1
+                continue
+            why = status.lower()
+            if status == "PAUSED":
+                try:
+                    v2 = http("GET", f"{WOODPECKER_API}/v2/campaigns/{c['id']}", hdr) or {}
+                    if v2.get("bounce_shield_autopaused_at"):
+                        why = "auto-paused by Bounce Shield (high bounce rate)"
+                except RuntimeError:
+                    pass
+            paused.add(f"{name} — {why} · {lifetime}")
 
 
 # --------------------------------------------------------------------------- Instantly
@@ -459,6 +500,9 @@ def build_blocks(results):
         else:
             sections, summary = res
             lines = [l for s in sections for l in s.render()]
+            for sec in sections:  # untruncated copy for the Actions log
+                for l in sec.lines:
+                    print(f"[{name}] {sec.title}: {l}")
             flagged += sum(len(s.lines) for s in sections)
             body = "\n".join(lines) if lines else ":white_check_mark: Nothing needs a decision this week."
             text = f"*{name}*\n_{esc(summary)}_\n{body}"

@@ -32,6 +32,7 @@ Local run: `WOODPECKER_API_KEY=… GHL_TOKEN=… GHL_LOCATION_ID=… python scri
 | **Woodpecker** | newly completed, paused or stopped (including Bounce Shield auto-pauses), running campaigns with an empty queue. Plus last week's sent, replies and interested. |
 | **Instantly** | completed, paused, blocked (account suspended, unhealthy mailboxes, bounce protect), active campaigns that have contacted every lead. Plus last week's sends and replies. |
 
+With an agency HQ key, every client account is checked and each campaign shows its client's name. If one client can't be read, the message lists it under "Couldn't check these accounts" and the others still run. Each section shows up to 25 campaigns; the full list is in the GitHub Actions log.
 Each campaign name links to the campaign in LinkedIn Campaign Manager or Instantly.
 Woodpecker and Instantly don't report *when* a campaign ended, so the workflow keeps last week's statuses as an artifact (`campaign-check-state`). On the first run, completed campaigns are only counted. From the second run on, the message lists what changed that week.
 
@@ -43,7 +44,7 @@ Runs Mondays 12:37 UTC via `.github/workflows/weekly-campaign-check.yml`, or man
 |---|---|
 | `SLACK_WEBHOOK_URL` | Slack incoming webhook for the channel or DM that gets the reminder |
 | `LINKEDIN_ACCESS_TOKEN` | LinkedIn token with `r_ads` + `r_ads_reporting` (lasts 60 days), **or** `LINKEDIN_CLIENT_ID` + `LINKEDIN_CLIENT_SECRET` + `LINKEDIN_REFRESH_TOKEN` to refresh it automatically |
-| `WOODPECKER_API_KEY` | Woodpecker API key. Several clients: `Client A=key1,Client B=key2` |
+| `WOODPECKER_API_KEY` | API key from your Woodpecker **agency HQ** account (Add-ons → API & Integrations → API keys). One HQ key checks every active client account. A client-account key checks only that account. |
 | `INSTANTLY_API_KEY` | Instantly API v2 key (scope `campaigns:read`). Several workspaces: `Workspace A=key1,Workspace B=key2` |
 
 Optional variables: `SLACK_MENTION` (e.g. `<@U012ABC>` to ping you), `LINKEDIN_ACCOUNT_IDS` (comma-separated ad account IDs to limit the check).
