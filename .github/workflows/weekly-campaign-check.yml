@@ -1,0 +1,65 @@
+name: Weekly campaign check -> Slack
+
+on:
+  schedule:
+    - cron: "37 12 * * 1"   # Mondays 12:37 UTC (7:37 am Bogotá / New York EST)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (print the report in the log, don't post to Slack)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: weekly-campaign-check
+  cancel-in-progress: false
+
+permissions:
+  actions: read     # download last week's state artifact
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Woodpecker and Instantly don't report when a campaign ended, so we keep
+      # last week's statuses in an artifact to spot what changed.
+      - name: Restore last week's state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=campaign-check-state&per_page=1" \
+               --jq '.artifacts[0] | select(.expired == false) | .id' || true)
+          if [ -n "$id" ]; then
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > state.zip && unzip -o state.zip
+          else
+            echo "No previous state: first run."
+          fi
+
+      - name: Check campaigns and post to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_MENTION: ${{ vars.SLACK_MENTION }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+          LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
+          LINKEDIN_REFRESH_TOKEN: ${{ secrets.LINKEDIN_REFRESH_TOKEN }}
+          LINKEDIN_ACCOUNT_IDS: ${{ vars.LINKEDIN_ACCOUNT_IDS }}
+          WOODPECKER_API_KEY: ${{ secrets.WOODPECKER_API_KEY }}
+          INSTANTLY_API_KEY: ${{ secrets.INSTANTLY_API_KEY }}
+        run: python scripts/weekly_campaign_check.py --state campaign_check_state.json ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Save state for next week
+        if: ${{ always() && !inputs.dry_run && hashFiles('campaign_check_state.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: campaign-check-state
+          path: campaign_check_state.json
+          retention-days: 90
+          overwrite: true
