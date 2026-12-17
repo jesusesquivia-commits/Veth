@@ -9,10 +9,8 @@ API key per client account) and writes, per account:
     (prospects, sent, delivered, bounced, replied, interested)
   - campaign status counts
 
-Woodpecker's API only gives lifetime campaign totals, so weekly *sends* are
-taken from campaign stats grouped by campaign creation week, and each run also
-appends a cumulative snapshot to data/woodpecker_snapshots.jsonl so exact
-week-over-week deltas build up from the first run onward.
+Woodpecker's API only gives lifetime campaign totals; build_email_files.py works out
+weekly sends by comparing them with the previous refresh.
 
 Usage: python scripts/dashboards/woodpecker_weekly.py [--weeks 12] [--out data/email_weekly.json]
 """
@@ -121,7 +119,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--weeks", type=int, default=12)
     ap.add_argument("--out", default="data/email_weekly.json")
-    ap.add_argument("--snapshots", default="data/woodpecker_snapshots.jsonl")
     ap.add_argument("--only", help="comma-separated account names to pull (debug)")
     args = ap.parse_args()
 
@@ -135,6 +132,15 @@ def main():
 
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
         accounts = list(ex.map(lambda kv: pull_account(kv[0], kv[1], since), sorted(keys.items())))
+    # Accounts Woodpecker throttled (409 "too many requests"): retry one at a time after a pause.
+    for attempt in range(3):
+        throttled = [i for i, a in enumerate(accounts) if a["error"] and ("409" in a["error"] or "TOO_MANY" in a["error"])]
+        if not throttled:
+            break
+        time.sleep(90)
+        os.environ["WP_DETAIL_WORKERS"] = "1"
+        for i in throttled:
+            accounts[i] = pull_account(accounts[i]["account"], keys[accounts[i]["account"]], since)
     for a in accounts:
         print(f"{a['account']:<28} campaigns={len(a['campaigns']):<4} weeks={len(a['weekly']):<3} {'ERROR ' + a['error'] if a['error'] else ''}")
 
@@ -142,10 +148,6 @@ def main():
     out = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "since": since.isoformat(), "accounts": accounts}
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
-    snap = {"date": today.isoformat(), "accounts": {a["account"]: {k: sum(c[k] for c in a["campaigns"] if c["status"] == "RUNNING")
-            for k in ("sent", "delivery", "bounced", "replied", "interested")} for a in accounts if not a["error"]}}
-    with open(args.snapshots, "a") as f:
-        f.write(json.dumps(snap) + "\n")
     print(f"wrote {args.out} ({len(accounts)} accounts)")
 
 

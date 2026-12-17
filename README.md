@@ -36,6 +36,6 @@ python scripts/dashboards/woodpecker_weekly.py      # -> data/email_weekly.json,
 python scripts/dashboards/build_email_files.py      # -> dashboards/email/email_{weekly,campaigns,accounts}.json
 ```
 
-then upload the three JSON files to the email dashboard and point its datasets at them. Woodpecker only exposes lifetime campaign totals, so
-weekly *emails sent* comes from the snapshot file `data/woodpecker_snapshots.jsonl` (git-ignored: it holds client account names), so keep it between refreshes where the next run can diff against it.
+then upload the three JSON files to the email dashboard and point its datasets at them. Weekly refreshes run automatically: see `scripts/dashboards/REFRESH.md`. Woodpecker only exposes lifetime campaign totals, so
+weekly *emails sent* is worked out by comparing each campaign's total with the previous refresh, kept in the email dashboard's own database (`refresh/woodpecker`), not in git.
 Set `WP_DETAIL_WORKERS=1` if an account keeps hitting Woodpecker's 409 "too many requests".
