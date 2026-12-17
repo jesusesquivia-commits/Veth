@@ -41,13 +41,12 @@ def main():
 
     prev = {}
     if args.state and os.path.exists(args.state):
-        txt = open(args.state).read().strip()
-        for line in txt.splitlines():
-            line = line.strip()
-            if line.startswith("{"):
-                d = json.loads(line)
-                prev = d.get("data", d) if "campaigns" not in d else d
-                break
+        # Accepts compact or pretty-printed JSON, optionally preceded by non-JSON lines.
+        txt = open(args.state).read()
+        start = txt.find("{")
+        if start >= 0:
+            d, _ = json.JSONDecoder().raw_decode(txt[start:])
+            prev = d.get("data", d) if "campaigns" not in d else d
     pulled = dt.datetime.fromisoformat(src["generated"])
     prev_campaigns = prev.get("campaigns") or {}
     prev_pulled = dt.datetime.fromisoformat(prev["pulled_at"]) if prev.get("pulled_at") else None
