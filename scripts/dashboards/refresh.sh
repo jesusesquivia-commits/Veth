@@ -8,4 +8,5 @@ cd "$(dirname "$0")/../.."
 mkdir -p data
 python3 scripts/dashboards/linkedin_weekly.py
 python3 scripts/dashboards/woodpecker_weekly.py
+python3 scripts/dashboards/instantly_weekly.py
 python3 scripts/dashboards/build_email_files.py ${1:+--state "$1"} --state-out dashboards/email/state.json

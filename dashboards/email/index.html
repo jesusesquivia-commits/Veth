@@ -34,12 +34,13 @@
 <div class="em">
   <header id="top">
     <h1>Cold email lead generation</h1>
-    <p class="sub">All Woodpecker client accounts · ISO weeks (Mon–Sun) · refreshed from the Woodpecker API</p>
+    <p class="sub">All Woodpecker and Instantly client accounts · ISO weeks (Mon–Sun) · refreshed weekly from both APIs</p>
     <p class="lede" id="takeaway">Positive replies were <b data-draw="t-dir">—</b> <b data-draw="t-chg" data-source="em_kpi" data-field="interested_chg_abs" data-row="0" class="dash-skeleton">—</b> in the week of <b data-draw="t-week">—</b> (<b data-draw="t-pos" data-source="em_kpi" data-field="interested" data-row="0" class="dash-skeleton">—</b> vs <b data-draw="t-prev" data-source="em_kpi" data-field="interested_prev" data-row="0" class="dash-skeleton">—</b>), from <b data-draw="t-rep" data-source="em_kpi" data-field="replies" data-row="0" class="dash-skeleton">—</b> replies.</p>
   </header>
 
   <div class="bar" id="filters">
-    <select class="dash-select" data-draw="acct" aria-label="Woodpecker account" data-source="em_accounts"></select>
+    <select class="dash-select" data-draw="plat" aria-label="Platform" data-source="em_accounts"></select>
+    <select class="dash-select" data-draw="acct" aria-label="Account" data-source="em_accounts"></select>
     <span class="note" data-draw="acct-note"></span>
   </div>
 
@@ -72,11 +73,11 @@
 
   <section class="card" id="accounts" data-embeddable>
     <h2>Accounts, last full week</h2>
-    <p class="sub">Change is against the week before. Reply and bounce rates are lifetime figures of the account's running campaigns. Click an account to filter the page.</p>
+    <p class="sub">Change is against the week before. Reply and bounce rates are lifetime figures of the account's running campaigns. Click an account to filter the page. Instantly accounts are marked (Instantly).</p>
     <p class="err" data-draw="acct-err"></p>
     <div class="tw">
       <table data-source="em_account_wow" data-row-key="account">
-        <thead><tr><th data-field="account">Account</th><th data-field="interested">Positive</th><th data-field="interested_diff">Δ positive</th><th data-field="replies">Replies</th><th data-field="positive_rate">Positive share</th><th data-field="running">Running campaigns</th><th data-field="reply_rate">Reply rate</th><th data-field="bounce_rate">Bounce rate</th><th data-field="flag">Flag</th></tr></thead>
+        <thead><tr><th data-field="account">Account</th><th data-field="platform">Platform</th><th data-field="interested">Positive</th><th data-field="interested_diff">Δ positive</th><th data-field="replies">Replies</th><th data-field="positive_rate">Positive share</th><th data-field="sent">Sent</th><th data-field="running">Running campaigns</th><th data-field="reply_rate">Reply rate</th><th data-field="bounce_rate">Bounce rate</th><th data-field="flag">Flag</th></tr></thead>
         <tbody data-draw="acct-rows"></tbody>
       </table>
     </div>
@@ -118,7 +119,9 @@
 
   <details class="note" id="defs">
     <summary>How the numbers are defined and what's missing</summary>
-    <p>Replies are prospects whose latest reply fell in that week; a prospect who replied twice counts once, in the week of the later reply. Positive / maybe later / not interested are the categories set on the prospect in Woodpecker, so untagged replies only count as replies. Accounts with a positive reply counts accounts with at least one Interested reply that week. Emails sent per week comes from weekly snapshots of running campaigns' totals and is filled in from the second weekly refresh onward. Reply, bounce and per-1,000 rates are lifetime figures of each campaign.</p>
+    <p><b>Woodpecker:</b> replies are prospects whose latest reply fell in that week; a prospect who replied twice counts once, in the week of the later reply. Positive / maybe later / not interested are the categories set on the prospect in Woodpecker, so untagged replies only count as replies. Accounts with a positive reply counts accounts with at least one Interested reply that week. Reply, bounce and per-1,000 rates are lifetime figures of each campaign.</p>
+    <p><b>Instantly:</b> replies are Instantly's own count of human replies (automatic replies left out). Positive and not interested are replied leads by their interest status, dated by their last reply: Interested, Meeting booked, Meeting completed and Won count as positive; Not interested, Wrong person and Lost as not interested. Instantly has no “maybe later” status. Emails sent are Instantly's daily sends added up by week. Campaign positives are Instantly opportunities.</p>
+    <p><b>Emails sent:</b> Instantly reports sends per day. Woodpecker only reports lifetime totals, so its weekly sends are worked out by comparing each Monday refresh with the one before. The week-over-week comparison only counts accounts with sends recorded in both weeks.</p>
     <p data-draw="missing"></p>
   </details>
 </div>
@@ -144,7 +147,8 @@
 })();
 
 function emAcct() { return dash.params().account || ''; }
-function emFilter(rows) { const a = emAcct(); return a ? rows.filter((r) => r.account === a) : rows; }
+function emPlat() { return dash.params().platform || ''; }
+function emFilter(rows) { const a = emAcct(), p = emPlat(); return rows.filter((r) => (!a || r.account === a) && (!p || r.platform === p)); }
 function emWeeks(weekly) {
   const cur = EMH.isoWeek(new Date());
   const weeks = Array.from(new Set(weekly.map((r) => r.week))).sort();
@@ -171,33 +175,40 @@ dash.calc('em_weeks', {
 
 dash.calc('em_kpi', {
   inputs: ['em_weekly'], title: 'Last full week vs prior week',
-  description: 'Totals for the latest complete Monday–Sunday week and the week before, with % change (positive share: change in points).',
+  description: 'Totals for the latest complete Monday–Sunday week and the week before, with % change (positive share: change in points). Emails sent covers only accounts with sends recorded in both weeks.',
   fn: (em_weekly) => {
     const rows = emFilter(em_weekly); const {last, prev} = emWeeks(em_weekly);
     const a = emSum(rows.filter((r) => r.week === last)); const b = emSum(rows.filter((r) => r.week === prev));
     const act = (wk) => new Set(rows.filter((r) => r.week === wk && r.interested > 0).map((r) => r.account)).size;
     a.active_accounts = act(last); b.active_accounts = act(prev);
+    // Emails sent: like-for-like, only accounts with sends recorded in both weeks
+    const has = (wk) => new Set(rows.filter((r) => r.week === wk && r.sent != null).map((r) => r.account));
+    const hl = has(last), hp = has(prev); const both = new Set([...hl].filter((x) => hp.has(x)));
+    const sentIn = (wk) => both.size ? d3.sum(rows.filter((r) => r.week === wk && both.has(r.account)), (r) => r.sent) : null;
+    a.sent = sentIn(last); b.sent = sentIn(prev);
+    const activeLast = new Set(rows.filter((r) => r.week === last && (r.replies > 0 || r.sent > 0)).map((r) => r.account));
     const o = {week: last, prev_week: prev};
     for (const k of ['interested', 'replies', 'positive_rate', 'maybe_later', 'active_accounts', 'sent']) {
       o[k] = a[k]; o[k + '_prev'] = b[k];
       o[k + '_chg'] = a[k] == null || b[k] == null ? null : k === 'positive_rate' ? Math.round((a[k] - b[k]) * 10) / 10 : b[k] ? Math.round((a[k] - b[k]) / b[k] * 1000) / 10 : null;
     }
     o.interested_chg_abs = o.interested_chg == null ? null : Math.abs(o.interested_chg);
+    o.sent_accounts = both.size; o.sent_missing = [...activeLast].filter((x) => !both.has(x)).length;
     return [o];
   }
 });
 
 dash.calc('em_account_wow', {
   inputs: ['em_weekly', 'em_campaigns', 'em_accounts'], title: 'Accounts, last full week',
-  description: 'Each account that pulled cleanly: replies and positive replies last full week vs the week before, plus lifetime reply and bounce rates of its running campaigns, and a flag.',
+  description: 'Each account that pulled cleanly (on the chosen platform): replies, positive replies and emails sent last full week vs the week before, plus lifetime reply and bounce rates of its running campaigns, and a flag.',
   fn: (em_weekly, em_campaigns, em_accounts) => {
-    const {last, prev} = emWeeks(em_weekly);
-    return em_accounts.filter((a) => a.status === 'ok').map((acc) => {
+    const {last, prev} = emWeeks(em_weekly); const p = emPlat();
+    return em_accounts.filter((a) => a.status === 'ok' && (!p || a.platform === p)).map((acc) => {
       const r = em_weekly.filter((x) => x.account === acc.account);
       const a = emSum(r.filter((x) => x.week === last)); const b = emSum(r.filter((x) => x.week === prev));
       const run = em_campaigns.filter((c) => c.account === acc.account && c.status === 'RUNNING');
       const sent = d3.sum(run, (c) => c.sent), del = d3.sum(run, (c) => c.delivery);
-      const o = {account: acc.account, interested: a.interested, interested_diff: a.interested - b.interested, replies: a.replies, positive_rate: a.positive_rate,
+      const o = {account: acc.account, platform: acc.platform, sent: a.sent, interested: a.interested, interested_diff: a.interested - b.interested, replies: a.replies, positive_rate: a.positive_rate,
         running: acc.running_campaigns, reply_rate: emRate(d3.sum(run, (c) => c.replied), del), bounce_rate: emRate(d3.sum(run, (c) => c.bounced), sent)};
       o.flag = !acc.running_campaigns ? 'No running campaigns'
         : o.bounce_rate > 3 ? 'Bounce over 3%'
@@ -242,25 +253,35 @@ dash.calc('em_signals', {
 function emUnskel(el, id) { if (dash.data(id).status !== 'loading') el.classList.remove('dash-skeleton'); }
 function kpiRow() { const k = dash.data('em_kpi'); return k.status === 'ok' && k.data && k.data[0] ? k.data[0] : null; }
 
+dash.draw('plat', (sel) => {
+  sel.replaceChildren(new Option('All platforms', ''), new Option('Woodpecker', 'Woodpecker'), new Option('Instantly', 'Instantly'));
+  sel.value = emPlat();
+  sel.onchange = () => dash.setParams({platform: sel.value || null, account: null});
+});
 dash.draw('acct', (sel) => {
-  const g = dash.data('em_accounts');
-  const accts = g.status === 'ok' ? g.data.filter((a) => a.status === 'ok').map((a) => a.account).sort(d3.ascending) : [];
+  const g = dash.data('em_accounts'); const p = emPlat();
+  const accts = g.status === 'ok' ? g.data.filter((a) => a.status === 'ok' && (!p || a.platform === p)).map((a) => a.account).sort(d3.ascending) : [];
   sel.replaceChildren(new Option('All accounts', ''), ...accts.map((a) => new Option(a, a)));
   sel.value = emAcct();
   sel.onchange = () => dash.setParams({account: sel.value || null});
 });
-dash.draw('acct-note', (el) => { el.textContent = emAcct() ? 'Showing one account. The accounts table always lists all.' : ''; });
+dash.draw('acct-note', (el) => { el.textContent = emAcct() ? 'Showing one account. The accounts table lists every account on the chosen platform.' : ''; });
 dash.draw('kpi-window', (el) => { const o = kpiRow(); el.textContent = o && o.week ? `Week of ${EMH.label(o.week)} vs week of ${o.prev_week ? EMH.label(o.prev_week) : '—'}` : '—'; });
 dash.draw('k', (el) => { const o = kpiRow(); const k = el.dataset.k; emUnskel(el, 'em_kpi'); el.textContent = o ? EMH.fmt[k](o[k]) : '—'; });
 dash.draw('kc', (el) => {
   const o = kpiRow(); const k = el.dataset.k; el.className = '';
+  if (o && k === 'maybe_later' && emPlat() === 'Instantly') { el.textContent = 'not a status in Instantly'; el.classList.add('flat'); return; }
   if (!o || o[k + '_chg'] == null) { el.textContent = o ? (k === 'sent' ? 'tracking starts with next refresh' : 'no prior-week value') : ''; el.classList.add('flat'); return; }
   const v = o[k + '_chg']; const pts = k === 'positive_rate';
   el.textContent = (v > 0 ? '+' : v < 0 ? '−' : '±') + d3.format('.1f')(Math.abs(v)) + (pts ? ' pts' : '%');
   el.classList.add(v === 0 || k === 'sent' ? 'flat' : v > 0 ? 'good' : 'bad');
 });
 dash.draw('kp', (el) => { const o = kpiRow(); const k = el.dataset.k; el.textContent = o && o[k + '_chg'] != null ? 'vs ' + EMH.fmt[k](o[k + '_prev']) : ''; });
-dash.draw('sent-note', (el) => { const o = kpiRow(); el.textContent = o && o.sent == null ? 'Woodpecker only reports lifetime totals, so weekly sends are worked out from weekly snapshots and appear after the next refresh.' : ''; });
+dash.draw('sent-note', (el) => {
+  const o = kpiRow();
+  el.textContent = !o ? '' : o.sent == null ? 'No account has sends recorded for both weeks yet. Woodpecker sends are worked out from the Monday refreshes and appear after two of them.'
+    : o.sent_missing ? `Emails sent covers the ${o.sent_accounts} accounts with sends recorded in both weeks; ${o.sent_missing} other active accounts (mostly Woodpecker, whose weekly sends start after two Monday refreshes) aren't in it yet.` : '';
+});
 
 dash.draw('t-dir', (el) => { const o = kpiRow(); el.textContent = !o || o.interested_chg == null ? '—' : o.interested_chg > 0 ? 'up' : o.interested_chg < 0 ? 'down' : 'flat'; });
 dash.draw('t-chg', (el) => { const o = kpiRow(); emUnskel(el, 'em_kpi'); el.textContent = !o || o.interested_chg_abs == null ? '—' : d3.format('.1f')(o.interested_chg_abs) + '%'; });
@@ -332,7 +353,7 @@ dash.draw('acct-rows', (tb) => {
   const s = dash.data('em_account_wow'); tb.replaceChildren(); if (s.status !== 'ok') return;
   s.data.forEach((r) => {
     const tr = document.createElement('tr');
-    emCells(tr, [r.account, EMH.num(r.interested), (r.interested_diff > 0 ? '+' : '') + r.interested_diff, EMH.num(r.replies), EMH.pct(r.positive_rate), EMH.num(r.running), EMH.pct(r.reply_rate), EMH.pct(r.bounce_rate), r.flag]);
+    emCells(tr, [r.account, r.platform, EMH.num(r.interested), (r.interested_diff > 0 ? '+' : '') + r.interested_diff, EMH.num(r.replies), EMH.pct(r.positive_rate), EMH.num(r.sent), EMH.num(r.running), EMH.pct(r.reply_rate), EMH.pct(r.bounce_rate), r.flag]);
     tr.lastChild.className = 'flag';
     tr.onclick = () => dash.setParams({account: emAcct() === r.account ? null : r.account});
     tb.append(tr);
@@ -361,8 +382,9 @@ dash.draw('i-med', (el) => { const o = sig(); el.textContent = o && o.median_per
 dash.draw('i-m', (el) => { const o = sig(); el.textContent = o ? EMH.num(o.maybe_4w) : '—'; });
 dash.draw('missing', (el) => {
   const s = dash.data('em_accounts'); if (s.status !== 'ok') { el.textContent = ''; return; }
-  const bad = s.data.filter((a) => a.status !== 'ok').map((a) => a.account);
-  el.textContent = bad.length ? `Not included because their Woodpecker API key was refused: ${bad.join(', ')}.` : '';
+  const why = (e) => /402/.test(e) ? 'no active paid plan' : /401/.test(e) ? 'invalid API key' : /403/.test(e) ? 'API access denied' : 'API error';
+  const bad = s.data.filter((a) => a.status !== 'ok').map((a) => `${a.account} (${a.platform}, ${why(a.error || '')})`);
+  el.textContent = bad.length ? `Not included because the platform refused their API key: ${bad.join('; ')}.` : '';
 });
 dash.onData(() => {
   const o = sig();
